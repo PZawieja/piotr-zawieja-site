@@ -7,6 +7,9 @@ description: Aggregating usage events directly loses zero-activity weeks — and
 tags:
 - dbt
 read_time: 9
+feature_image: ../assets/posts/churn-ewp-02-spine/cover.jpg
+feature_image_alt: "Isometric illustration of a warehouse wall of pigeonhole shelves laid out as a grid, most slots holding small parcels. One run of slots in a single row is empty and lined in gold. A person on a rolling ladder shines a flashlight into the empty slots while a second person with a clipboard looks up from below."
+feature_image_caption: "Every account gets a slot for every week, so the empty ones show up."
 status: published
 published_at: '2026-11-30T16:07:34Z'
 ---
