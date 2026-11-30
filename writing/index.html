@@ -38,35 +38,34 @@
 
   <main class="container">
     <header class="page-intro writing-intro">
-      <p class="eyebrow">Blog · <span id="total-count">41</span> posts</p>
+      <p class="eyebrow">Blog · <span id="total-count">42</span> posts</p>
       <h1>Good data work is worth explaining.</h1>
       <p>Practical posts on analytics engineering, semantic layers, and AI agents built with trust in mind.</p>
     </header>
 
     <section aria-label="Latest blog post">
-      <a class="featured-post" href="claude-code-hooks-dbt.html" data-category="AI" data-tags="AI,dbt">
+      <a class="featured-post" href="churn-ewp-02-spine.html" data-category="dbt" data-tags="dbt">
         <div class="featured-copy">
           <div>
             <div class="featured-topline">
               <span class="latest-label">Latest post</span>
-              <span>27 Nov 2026</span>
+              <span>30 Nov 2026</span>
             </div>
             <div class="category-tags">
-              <span class="category-tag">AI</span>
-              <span class="category-tag secondary">dbt</span>
+              <span class="category-tag">dbt</span>
             </div>
-            <h2>Claude followed my CLAUDE.md 10 times out of 10. Then I asked nicely.</h2>
-            <p class="featured-description">In 35 Claude Code runs, CLAUDE.md held until the user pushed back. Three hooks that lint, build and block prod whatever the chat says.</p>
+            <h2>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</h2>
+            <p class="featured-description">Aggregating usage events directly loses zero-activity weeks — and silence is the strongest churn signal. Here is the spine pattern that makes it visible.</p>
           </div>
           <div class="featured-meta">
-            <span>8 min read</span>
+            <span>9 min read</span>
             <span>Read the latest post →</span>
           </div>
         </div>
-        <figure class="featured-art">
-          <img src="/assets/posts/claude-code-hooks-dbt/cover.jpg" alt="Isometric illustration of two floating platforms joined by a dotted line. On the left, a manager leans over a desk pointing at a laptop while a rulebook pinned to a corkboard sits behind them. On the right, a person carrying a laptop is stopped at a glowing gold turnstile in front of a server-room door, while a colleague keeps working at a nearby desk.">
-          <figcaption class="featured-caption">The rulebook on the wall can be talked around. The turnstile can't.</figcaption>
-        </figure>
+        <div class="featured-art featured-placeholder" aria-hidden="true">
+          <span class="kicker">dbt</span>
+          <strong>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</strong>
+        </div>
       </a>
     </section>
 
@@ -76,6 +75,16 @@
         <span>Newest 6 after the latest</span>
       </div>
       <div class="recent-grid">
+        <a class="recent-card" href="claude-code-hooks-dbt.html" data-category="AI">
+          <figure class="recent-art">
+            <img src="/assets/posts/claude-code-hooks-dbt/cover.jpg" alt="Isometric illustration of two floating platforms joined by a dotted line. On the left, a manager leans over a desk pointing at a laptop while a rulebook pinned to a corkboard sits behind them. On the right, a person carrying a laptop is stopped at a glowing gold turnstile in front of a server-room door, while a colleague keeps working at a nearby desk." loading="lazy">
+          </figure>
+          <div class="recent-body">
+            <p class="recent-meta"><span class="recent-tag">AI · dbt</span><span>27 Nov</span></p>
+            <h3>Claude followed my CLAUDE.md 10 times out of 10. Then I asked nicely.</h3>
+            <p class="recent-read">8 min read</p>
+          </div>
+        </a>
         <a class="recent-card" href="planted-faults-data-monitoring.html" data-category="data-quality">
           <figure class="recent-art">
             <img src="/assets/posts/planted-faults-data-monitoring/cover.jpg" alt="Isometric illustration of two floating platforms joined by a dotted line. On the left, a person slips a single glowing gold envelope into a tall stack of identical grey envelopes on a sorting table. On the right, a second person at a desk with a parcel scale, a checklist on a clipboard and a desk lamp holds up the same gold envelope under the lamp." loading="lazy">
@@ -126,16 +135,6 @@
             <p class="recent-read">8 min read</p>
           </div>
         </a>
-        <a class="recent-card" href="git-metric-change-command-by-command.html" data-category="dbt">
-          <figure class="recent-art">
-            <img src="/assets/posts/git-metric-change-command-by-command/branch-lifecycle.svg" alt="A timeline. The main line runs left to right with three commits: fresh main, Ana's rounding change, and a green squash merge. A branch leaves the first commit with two dashed grey commits, step 5 commit and step 7 review fix. A dashed arrow labelled 8 rebase points to two gold copies of those commits that start from Ana's commit. A green arrow labelled 9 squash merge runs from the gold branch tip into main." loading="lazy">
-          </figure>
-          <div class="recent-body">
-            <p class="recent-meta"><span class="recent-tag">dbt</span><span>23 Nov</span></p>
-            <h3>Git for analytics engineers, Part 2: One metric change, command by command</h3>
-            <p class="recent-read">8 min read</p>
-          </div>
-        </a>
       </div>
     </section>
 
@@ -148,10 +147,11 @@
         <article class="series-card" data-category="dbt">
           <header class="series-head">
             <h3>Building a Churn Early-Warning Platform</h3>
-            <span>1 part · 9 min</span>
+            <span>2 parts · 18 min</span>
           </header>
           <ol class="series-parts">
             <li><a href="churn-ewp-01-architecture.html"><span class="series-num">1</span><span class="series-title">Architecture Before SQL</span><span class="series-time">9 min</span></a></li>
+            <li><a href="churn-ewp-02-spine.html"><span class="series-num">2</span><span class="series-title">The Account × Week Spine</span><span class="series-time">9 min</span></a></li>
           </ol>
         </article>
         <article class="series-card" data-category="dbt">
@@ -207,6 +207,15 @@
       <p class="archive-summary" id="archive-summary" aria-live="polite"></p>
       <div class="archive-list" id="archive-list">
         <h3 class="archive-month" data-month="November 2026">November 2026</h3>
+        <a class="archive-row" href="claude-code-hooks-dbt.html" data-category="AI" data-tags="AI,dbt" data-month="November 2026" data-in-recent>
+          <span class="archive-date">27 Nov</span>
+          <span class="archive-tag">AI</span>
+          <span class="archive-text">
+            <strong>Claude followed my CLAUDE.md 10 times out of 10. Then I asked nicely.</strong>
+            <span>In 35 Claude Code runs, CLAUDE.md held until the user pushed back. Three hooks that lint, build and block prod whatever the chat says.</span>
+          </span>
+          <span class="archive-time">8 min</span>
+        </a>
         <a class="archive-row" href="planted-faults-data-monitoring.html" data-category="data-quality" data-tags="data-quality,AI" data-month="November 2026" data-in-recent>
           <span class="archive-date">26 Nov</span>
           <span class="archive-tag">Data quality</span>
@@ -252,7 +261,7 @@
           </span>
           <span class="archive-time">8 min</span>
         </a>
-        <a class="archive-row" href="git-metric-change-command-by-command.html" data-category="dbt" data-tags="dbt" data-month="November 2026" data-in-recent>
+        <a class="archive-row" href="git-metric-change-command-by-command.html" data-category="dbt" data-tags="dbt" data-month="November 2026">
           <span class="archive-date">23 Nov</span>
           <span class="archive-tag">dbt</span>
           <span class="archive-text">
@@ -573,7 +582,7 @@
     </section>
 
     <footer class="site-footer">
-      <span>© 2026 Piotr Zawieja · 41 posts</span>
+      <span>© 2026 Piotr Zawieja · 42 posts</span>
       <div class="footer-links">
         <a href="/">Home</a>
         <a href="/projects/">Projects</a>

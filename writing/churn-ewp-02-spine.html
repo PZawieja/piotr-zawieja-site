@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine — Piotr Zawieja</title>
+<meta name="description" content="Aggregating usage events directly loses zero-activity weeks — and silence is the strongest churn signal. Here is the spine pattern that makes it visible.">
+<meta property="og:title" content="Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine">
+<meta property="og:description" content="Aggregating usage events directly loses zero-activity weeks — and silence is the strongest churn signal. Here is the spine pattern that makes it visible.">
+<meta property="og:url" content="https://goldlayer.dev/writing/churn-ewp-02-spine.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://goldlayer.dev/og-default.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="Piotr Zawieja — Blog" href="https://goldlayer.dev/writing/feed.xml">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0d0d0f;
+    --surface: #141417;
+    --border:  #232328;
+    --accent:  #e8d5b0;
+    --accent2: #c8a96e;
+    --text:    #d4d0c8;
+    --muted:   #7a7870;
+    --dim:     #4a4844;
+    --white:   #f0ece4;
+    --mono:    'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    --sans:    'Inter', system-ui, -apple-system, sans-serif;
+    --serif:   'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --max:     680px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Nav ──────────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(13,13,15,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  nav .inner {
+    max-width: 860px; margin: 0 auto; padding: 0 1.5rem;
+    height: 52px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .nav-brand { display: flex; align-items: center; gap: 0.55rem; font-family: var(--mono); font-size: 0.8rem; color: var(--accent2); }
+  .nav-brand a { display: flex; align-items: center; gap: 0.55rem; color: inherit; text-decoration: none; }
+  .nav-logo { width: 22px; height: 22px; flex-shrink: 0; }
+  .nav-back { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+  .nav-back:hover { color: var(--accent); }
+
+  /* ─── Article layout ───────────────────────────────────────── */
+  .article-wrap { max-width: var(--max); margin: 0 auto; padding: 6rem 1.5rem 5rem; }
+
+  /* ─── Header ───────────────────────────────────────────────── */
+  .article-meta { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+  .meta-tag {
+    font-family: var(--mono); font-size: 0.68rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); background: rgba(200,169,110,0.08);
+    border: 1px solid rgba(200,169,110,0.2);
+    padding: 0.2rem 0.6rem; border-radius: 3px;
+  }
+
+  .meta-date { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); }
+
+  .article-title {
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    line-height: 1.15; letter-spacing: -0.02em;
+    color: var(--white); margin-bottom: 1.5rem;
+  }
+
+  .article-lede {
+    font-size: 1.05rem; color: var(--muted);
+    line-height: 1.7; margin-bottom: 2rem;
+    padding-bottom: 2rem; border-bottom: 1px solid var(--border);
+  }
+
+  /* ─── Body ─────────────────────────────────────────────────── */
+  .article-body { font-size: 1rem; line-height: 1.8; }
+
+  .article-body p { margin-bottom: 1.3rem; color: var(--text); }
+
+  .article-body h2 {
+    font-family: var(--serif); font-size: 1.45rem; font-weight: 700;
+    color: var(--white); letter-spacing: -0.02em;
+    margin: 2.5rem 0 1rem;
+  }
+
+  .article-body h3 {
+    font-family: var(--sans); font-size: 1rem; font-weight: 600;
+    color: var(--white); margin: 2rem 0 0.75rem;
+  }
+
+  .article-body strong { color: var(--white); font-weight: 600; }
+
+  .article-body a { color: var(--accent); text-decoration: underline; text-decoration-color: rgba(232,213,176,0.3); }
+  .article-body a:hover { color: var(--white); }
+
+  .article-body hr {
+    border: none; border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* ─── Screenshots ──────────────────────────────────────────── */
+  .article-body img {
+    max-width: 100%; display: block;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 1.75rem 0;
+    cursor: zoom-in;
+  }
+
+  .article-body figure { margin: 1.75rem 0; }
+  .article-body figure img { margin: 0 0 0.6rem; }
+  .article-body figcaption {
+    font-size: 0.78rem; color: var(--dim); text-align: center;
+  }
+
+  #lightbox-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(13,13,15,0.94);
+    display: none; align-items: center; justify-content: center;
+    padding: 3rem 1.5rem; cursor: zoom-out;
+  }
+  #lightbox-overlay.active { display: flex; }
+  #lightbox-overlay img {
+    max-width: 100%; max-height: 100%;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 0;
+  }
+
+  /* ─── Code ─────────────────────────────────────────────────── */
+  .article-body code {
+    font-family: var(--mono); font-size: 0.85em;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--accent); border-radius: 3px;
+    padding: 0.1em 0.4em;
+  }
+
+  .article-body pre {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0; overflow-x: auto;
+  }
+
+  .article-body pre code {
+    background: none; border: none; padding: 0;
+    color: var(--text); font-size: 0.82rem; line-height: 1.6;
+  }
+
+  .article-body pre .comment { color: var(--dim); }
+  .article-body pre .keyword { color: var(--accent2); }
+  .article-body pre .string  { color: var(--accent); }
+  .article-body pre .tag     { color: var(--muted); }
+
+  /* ─── Lists ────────────────────────────────────────────────── */
+  .article-body ul {
+    list-style: none; margin: 1rem 0 1.3rem; padding: 0;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+
+  .article-body ul li { padding-left: 1.25rem; position: relative; }
+  .article-body ul li::before {
+    content: '—'; position: absolute; left: 0;
+    color: var(--accent2); font-family: var(--mono); font-size: 0.8em;
+  }
+
+  /* ─── Comparison grids (tradeoff-grid / strategy-grid) ────── */
+  .tradeoff-grid, .strategy-grid {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .tradeoff-row, .strategy-row {
+    display: grid;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .tradeoff-row { grid-template-columns: repeat(4, 1fr); }
+  .strategy-row { grid-template-columns: repeat(3, 1fr); }
+
+  .tradeoff-row:last-child, .strategy-row:last-child { border-bottom: none; }
+
+  .tradeoff-row.header, .strategy-row.header {
+    background: var(--surface);
+  }
+
+  .tradeoff-row.header .tradeoff-cell,
+  .strategy-row.header .strategy-cell {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  .tradeoff-cell, .strategy-cell {
+    padding: 0.7rem 0.9rem;
+    border-right: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .tradeoff-cell:last-child, .strategy-cell:last-child { border-right: none; }
+
+  /* ─── Timestamp definition block (ts-block) ────────────────── */
+  .ts-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .ts-row {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .ts-row:last-child { border-bottom: none; }
+
+  .ts-label {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent2);
+    padding: 0.75rem 1rem;
+    border-right: 1px solid var(--border);
+    background: rgba(200,169,110,0.04);
+  }
+
+  .ts-desc {
+    padding: 0.75rem 1rem;
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ─── doc-table / generic article tables ───────────────────── */
+  .article-body table, .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .article-body th, .doc-table th {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 0.6rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .article-body td, .doc-table td {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* ─── Post brief (2-3 bullets right after the opening hook) ─ */
+  .post-brief {
+    border-left: 2px solid var(--accent2);
+    padding: 0.15rem 0 0.15rem 1.25rem;
+    margin: 1.5rem 0 2.25rem;
+  }
+
+  .post-brief ul { margin: 0 !important; padding-left: 0 !important; gap: 0.45rem !important; }
+
+  .post-brief ul li {
+    color: var(--white); font-size: 1.02rem; line-height: 1.5;
+    padding-left: 1.1rem !important;
+  }
+
+  .post-brief ul li::before { content: '›' !important; font-size: 1em !important; }
+
+  /* ─── Takeaways ────────────────────────────────────────────── */
+  .takeaways {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px; padding: 1.5rem 1.5rem 1.5rem 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .takeaways h2 {
+    font-size: 0.75rem !important; font-family: var(--mono) !important;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2) !important; margin: 0 0 1rem !important;
+  }
+
+  .takeaways ul { margin: 0 !important; }
+
+  .takeaways ul li { color: var(--text); font-size: 0.92rem; }
+
+  /* ─── Decision tree (quick "if X, do Y" reference) ─────────── */
+  .decision-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px;
+    margin: 2rem 0;
+    overflow: hidden;
+  }
+
+  .decision-tree-title {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 1.1rem 1.25rem 0.6rem;
+  }
+
+  .decision-step {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 0.5rem 0.9rem;
+    padding: 0.7rem 1.25rem;
+    border-top: 1px solid var(--border);
+    align-items: baseline;
+  }
+
+  .decision-step:first-of-type { border-top: none; }
+
+  .decision-q {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--white);
+    line-height: 1.5;
+  }
+
+  .decision-a { font-size: 0.9rem; color: var(--text); line-height: 1.55; }
+  .decision-a strong { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .decision-step { grid-template-columns: 1fr; gap: 0.25rem; }
+  }
+
+  /* ─── Related articles ─────────────────────────────────────── */
+  .related-section {
+    margin-top: 3rem; padding-top: 2.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .related-label {
+    font-family: var(--mono); font-size: 0.7rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 1rem;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .related-card {
+    display: block; padding: 1rem 1.1rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; text-decoration: none;
+    transition: border-color 0.15s;
+  }
+
+  .related-card:hover { border-color: var(--accent2); }
+  .related-card:hover .related-title { color: var(--accent); }
+
+  .related-tag {
+    font-family: var(--mono); font-size: 0.62rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 0.4rem; display: block;
+  }
+
+  .related-title {
+    font-size: 0.88rem; font-weight: 600;
+    color: var(--white); line-height: 1.35;
+    transition: color 0.15s; margin-bottom: 0.3rem;
+  }
+
+  .related-date {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--dim);
+  }
+
+  /* ─── RSS nudge ────────────────────────────────────────────── */
+  .rss-nudge {
+    margin-top: 2rem; padding: 1rem 1.25rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 0.85rem; color: var(--muted);
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+
+  .rss-nudge a { color: var(--accent2); text-decoration: none; font-family: var(--mono); font-size: 0.78rem; }
+  .rss-nudge a:hover { color: var(--accent); }
+
+  /* ─── Pull quote ───────────────────────────────────────────── */
+  .pull-quote {
+    border-left: 3px solid var(--accent2);
+    padding: 0.9rem 1.5rem;
+    margin: 2rem 0;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    color: var(--white);
+    line-height: 1.55;
+    font-style: italic;
+  }
+
+  /* ─── Callout boxes ────────────────────────────────────────── */
+  .callout {
+    border-radius: 6px;
+    padding: 1.1rem 1.4rem;
+    margin: 1.75rem 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    border: 1px solid var(--border);
+  }
+
+  .callout-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .callout p { margin-bottom: 0; color: var(--text); }
+
+  .callout-tip    { background: rgba(109,184,122,0.06); border-color: rgba(109,184,122,0.3); }
+  .callout-tip    .callout-label { color: #6db87a; }
+
+  .callout-warn   { background: rgba(200,169,110,0.06); border-color: rgba(200,169,110,0.3); }
+  .callout-warn   .callout-label { color: var(--accent2); }
+
+  .callout-info   { background: rgba(142,207,240,0.06); border-color: rgba(142,207,240,0.3); }
+  .callout-info   .callout-label { color: #8ecff0; }
+
+  /* ─── Byline ───────────────────────────────────────────────── */
+  .article-footer {
+    margin-top: 3rem; padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+
+  .byline { font-size: 0.85rem; color: var(--muted); }
+  .byline strong { color: var(--white); }
+
+  .back-link {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); text-decoration: none;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--accent); }
+
+  /* ─── Nav links ────────────────────────────────────────────── */
+  .nav-links {
+    display: flex; gap: 1.5rem; list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); letter-spacing: 0.06em;
+    text-transform: lowercase; text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ─── Mobile ───────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .article-wrap { padding: 5rem 1.25rem 4rem; }
+    .article-body pre { padding: 1rem; margin: 1.25rem 0; border-radius: 4px; }
+    .tradeoff-row { grid-template-columns: 1fr 1fr; }
+    .tradeoff-row.header .tradeoff-cell:nth-child(n+3),
+    .tradeoff-row .tradeoff-cell:nth-child(n+3) { display: none; }
+    .strategy-row { grid-template-columns: 1fr 1fr; }
+    .strategy-row.header .strategy-cell:last-child,
+    .strategy-row .strategy-cell:last-child { display: none; }
+    .ts-row { grid-template-columns: 1fr; }
+    .ts-label { border-right: none; border-bottom: 1px solid var(--border); }
+    .article-body table, .doc-table { display: block; overflow-x: auto; }
+    .nav-links { gap: 1rem; }
+    .nav-links a { font-size: 0.72rem; }
+    .related-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site-fern.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Piotr Zawieja home">
+        <span class="brand-mark">PZ</span>
+        <span>Piotr Zawieja</span>
+      </a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="/writing/" aria-current="page">Blog</a>
+        <a href="/projects/">Projects</a>
+        <a href="/about/">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="container article-layout" data-category="dbt">
+      <header class="article-header">
+        <a class="article-back" href="/writing/">← Back to blog</a>
+        <div class="article-meta">
+          <span class="category-tag">dbt</span>
+          <span>30 Nov 2026 · 9 min read</span>
+        </div>
+        <h1 class="article-title">Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</h1>
+        <p class="article-deck">Aggregating usage events directly loses zero-activity weeks — and silence is the strongest churn signal. Here is the spine pattern that makes it visible.</p>
+      </header>
+
+      <details class="article-toc" open>
+        <summary>On this page</summary>
+        <div class="toc">
+<ul>
+<li><a href="#the-problem-made-concrete">The problem, made concrete</a></li>
+<li><a href="#what-a-spine-is">What a spine is</a></li>
+<li><a href="#why-it-matters-for-window-functions">Why it matters for window functions</a></li>
+<li><a href="#the-duckdb-implementation">The DuckDB implementation</a></li>
+<li><a href="#the-incremental-trap">The incremental trap</a></li>
+<li><a href="#what-this-row-enables">What this row enables</a></li>
+</ul>
+</div>
+
+      </details>
+
+      <div class="article-body">
+        <p>The strongest churn signal in your data is a row that doesn't exist.</p>
+<p>Most time-series work starts by aggregating events: group product events by account and week, sum them up, done. It works right up until an account goes dark. Zero activity means zero events. Zero events means no rows. No rows means the account drops out of your aggregation, and the one fact you needed most, that it stopped engaging, goes with it.</p>
+<div class="post-brief">
+<ul>
+<li>Event-based weekly reports silently drop accounts that went quiet.</li>
+<li>Those quiet weeks are often the earliest churn warning you get.</li>
+<li>One dbt model makes them visible; one incremental trap can undo it.</li>
+</ul>
+</div>
+
+<div class="callout callout-info">
+<span class="callout-label">series</span>
+<p>Part 2 of <em>Building a Churn Early-Warning Platform</em>: Part 1: Architecture before SQL · Part 2: The account × week spine (this post) · Part 3: Feature engineering · Part 4: Scoring, alerts & history · Part 5: One file, no server · Part 6: When the ML model disagrees</p>
+<p>Code: <a href="https://github.com/PZawieja/churn-early-warning-platform">github.com/PZawieja/churn-early-warning-platform</a></p>
+</div>
+
+<p>In B2B SaaS, an account that generated 400 events a week for three months and now generates none is in serious trouble. Start from events and you will never see those empty weeks, because they don't exist in the event log. The spine pattern fixes that.</p>
+<hr />
+<h2 id="the-problem-made-concrete">The problem, made concrete</h2>
+<p>Two approaches, same source data. The only difference is whether you generate a spine first.</p>
+<p><strong>Without a spine — events-only aggregation.</strong> The week of Jun 8 simply doesn't appear. If acc_001 had no activity that week, there's no row. The gap is invisible.</p>
+<table>
+<thead>
+<tr>
+<th>account_id</th>
+<th>week_start</th>
+<th>event_count</th>
+<th>wau</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>acc_001</td>
+<td>2026-06-22</td>
+<td>156</td>
+<td>12</td>
+</tr>
+<tr>
+<td>acc_001</td>
+<td>2026-06-15</td>
+<td>118</td>
+<td>9</td>
+</tr>
+<tr>
+<td>acc_001</td>
+<td>2026-06-01</td>
+<td>88</td>
+<td>7</td>
+</tr>
+<tr>
+<td><em>(2026-06-08 — zero activity, so zero rows)</em></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>With a spine — the silent week is an explicit zero.</strong></p>
+<table>
+<thead>
+<tr>
+<th>account_id</th>
+<th>week_start</th>
+<th>event_count</th>
+<th>wau</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>acc_001</td>
+<td>2026-06-22</td>
+<td>156</td>
+<td>12</td>
+</tr>
+<tr>
+<td>acc_001</td>
+<td>2026-06-15</td>
+<td>118</td>
+<td>9</td>
+</tr>
+<tr>
+<td>acc_001</td>
+<td>2026-06-08</td>
+<td><strong>0</strong></td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>acc_001</td>
+<td>2026-06-01</td>
+<td>88</td>
+<td>7</td>
+</tr>
+</tbody>
+</table>
+<p>That zero row is the signal. The account went dark for a week. With events-only aggregation you'd never know. With a spine it's a queryable fact, and downstream models can compute rolling averages across it, flag it as <code>is_zero_usage_week = true</code>, and weight it into the churn score.</p>
+<hr />
+<h2 id="what-a-spine-is">What a spine is</h2>
+<p>A spine is a complete set of rows that <em>should</em> exist, built before you touch any event data. For a weekly account report, the spine is every <code>account × week</code> combination across your analysis window.</p>
+<p>You generate it first. Then you left-join events onto it.</p>
+<p>That left join is the key move. Accounts with no events in a given week get a row with <code>NULL</code> event data, which you <code>COALESCE</code> to zero. The zero becomes a fact you can query instead of a gap you can't see.</p>
+<pre><code class="language-sql">with weeks as (
+    select unnest(range(12)) as n
+),
+
+spine as (
+    select
+        a.account_id,
+        (date_trunc('week', current_date) - (n * interval '1 week'))::date as week_start
+    from stg_accounts a
+    cross join weeks
+    where a.is_active = true
+),
+
+activity as (
+    select
+        s.account_id,
+        s.week_start,
+        coalesce(e.wau, 0)             as wau,
+        coalesce(e.event_count, 0)     as event_count,
+        coalesce(e.distinct_users, 0)  as distinct_users
+    from spine s
+    left join product_events e
+        on  e.account_id = s.account_id
+        and e.week_start = s.week_start
+)
+</code></pre>
+<p>Every account. Every week. No gaps. With 15 accounts and a 12-week window, the spine is exactly 180 rows before any event data is involved:</p>
+<table>
+<thead>
+<tr>
+<th>account_id</th>
+<th>week_start</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>acc_001</td>
+<td>2026-04-06</td>
+</tr>
+<tr>
+<td>acc_001</td>
+<td>2026-04-13</td>
+</tr>
+<tr>
+<td>…</td>
+<td>…</td>
+</tr>
+<tr>
+<td>acc_001</td>
+<td>2026-06-22</td>
+</tr>
+<tr>
+<td>acc_002</td>
+<td>2026-04-06</td>
+</tr>
+<tr>
+<td>acc_002</td>
+<td>2026-04-13</td>
+</tr>
+<tr>
+<td>…</td>
+<td>…</td>
+</tr>
+</tbody>
+</table>
+<p>180 rows guaranteed. Then the left join fills in event data where it exists and leaves NULL (coalesced to 0) where it doesn't.</p>
+<div class="callout callout-tip">
+<span class="callout-label">tip</span>
+<p>Start with 12 weeks of history. Too short and rolling averages get noisy, with a single odd week dominating the window. Too long and you're weighting behavior from before the account's current usage pattern stabilised. Adjust based on your sales cycle length; 12 weeks works well for a 90-day renewal window.</p>
+</div>
+
+<hr />
+<h2 id="why-it-matters-for-window-functions">Why it matters for window functions</h2>
+<div class="pull-quote">With a complete spine, row counting and time counting are equivalent. <code>ROWS BETWEEN 3 PRECEDING</code> is always exactly four weeks, because there are always exactly four rows.</div>
+
+<p>Rolling averages use <code>ROWS BETWEEN N PRECEDING AND CURRENT ROW</code>. This counts physical rows, not calendar intervals. If your data has gaps (missing weeks for inactive accounts), "3 preceding rows" can span 3 months instead of 3 weeks.</p>
+<p>With a complete spine, that ambiguity disappears. There is always exactly one row per account per week. Row counting and time counting are equivalent.</p>
+<pre><code class="language-sql">avg(wau) over (
+    partition by account_id
+    order by week_start
+    rows between 3 preceding and current row
+) as wau_rolling_4w,
+
+avg(wau) over (
+    partition by account_id
+    order by week_start
+    rows between 7 preceding and 4 preceding
+) as wau_rolling_prev_4w
+</code></pre>
+<p><code>wau_rolling_4w</code> is the current 4-week average. <code>wau_rolling_prev_4w</code> is the prior 4-week average. The ratio between them is <code>usage_trend_pct</code>, the most predictive signal in the whole churn model. Three accounts with very different trajectories:</p>
+<table>
+<thead>
+<tr>
+<th>account_id</th>
+<th>week_start</th>
+<th>wau</th>
+<th>wau_rolling_4w</th>
+<th>wau_rolling_prev_4w</th>
+<th>usage_trend_pct</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>acc_011</td>
+<td>2026-06-22</td>
+<td>0</td>
+<td>2.5</td>
+<td>18.0</td>
+<td><strong>−86%</strong></td>
+</tr>
+<tr>
+<td>acc_002</td>
+<td>2026-06-22</td>
+<td>3</td>
+<td>4.5</td>
+<td>9.2</td>
+<td><strong>−51%</strong></td>
+</tr>
+<tr>
+<td>acc_001</td>
+<td>2026-06-22</td>
+<td>12</td>
+<td>11.8</td>
+<td>10.5</td>
+<td><strong>+12%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>acc_011 dropped from an 18-WAU average to near-zero. Without the spine, those zero weeks are invisible and the trend calculation can't be computed at all. You'd have fewer rows than the window requires, and the window function would give you an average over whatever rows exist, which could span months.</p>
+<div class="callout callout-warn">
+<span class="callout-label">watch out</span>
+<p>The unique key on <code>(account_id, week_start)</code> is the most important dbt test in the whole pipeline. If it fails because events were loaded twice or the spine generator produced duplicates, your window functions are computing over duplicate rows and every rolling average is wrong. Add <code>dbt_utils.unique_combination_of_columns</code> to this model before anything else downstream depends on it.</p>
+</div>
+
+<hr />
+<h2 id="the-duckdb-implementation">The DuckDB implementation</h2>
+<p>Snowflake has a native row generator: <code>table(generator(rowcount =&gt; 12))</code> with <code>seq4()</code> for sequential integers. DuckDB doesn't. The equivalent is:</p>
+<pre><code class="language-sql">select unnest(range(12)) as n
+</code></pre>
+<p><code>range(12)</code> generates the array <code>[0, 1, 2, ..., 11]</code>. <code>unnest()</code> expands it into rows. Each value of <code>n</code> is then used to step back <code>n</code> weeks from the current Monday:</p>
+<pre><code class="language-sql">(date_trunc('week', current_date) - (n * interval '1 week'))::date
+</code></pre>
+<p><code>date_trunc('week', current_date)</code> returns the Monday of the current week. Subtracting <code>n</code> weeks gives you the Monday <code>n</code> weeks ago. The <code>::date</code> cast strips the time component so joins against <code>week_start</code> in the event table work cleanly.</p>
+<div class="callout callout-warn">
+<span class="callout-label">watch out</span>
+<p><code>date_trunc('week', ...)</code> returns Monday in DuckDB (ISO week standard). If your product events table uses Sunday-start weeks, adjust with <code>- interval '1 day'</code> before truncating, or your spine weeks won't align with event weeks and the left join will produce all NULLs.</p>
+</div>
+
+<p>The full cross join gives you <code>15 accounts × 12 weeks = 180 rows</code>, the complete analysis spine before any event data is involved. I build it from <code>stg_accounts</code> directly, never from event data, because the account dimension is the authority on which accounts exist.</p>
+<hr />
+<h2 id="the-incremental-trap">The incremental trap</h2>
+<p>The spine model is materialized as an incremental table. On subsequent runs it only processes new data. But <code>cross join weeks</code> generates rows for the <em>current</em> 12-week window every time — including weeks that already exist in the table.</p>
+<p>Without an incremental filter on the source events, every run reprocesses all 12 weeks of event data. At small scale this is fine. At 25 million events per week on Snowflake it's expensive.</p>
+<p>The fix is the <code>is_incremental()</code> guard on the event source:</p>
+<pre><code class="language-sql">{% if is_incremental() %}
+    where event_ts &gt;= date_trunc('week', current_date) - interval '13 weeks'
+{% endif %}
+</code></pre>
+<p>On incremental runs, only the last 13 weeks of events are read. The 13-week filter (not 12) gives you a one-week buffer for the current partial week: events that landed since the last run but belong to the current week still get included. On full refreshes (<code>dbt run --full-refresh</code>), the filter is absent and all events are processed.</p>
+<p>The unique key <code>(account_id, week_start)</code> handles deduplication: new weeks insert, existing weeks merge. If a week's data changes between runs (late-arriving events, corrected records), the merge updates it.</p>
+<hr />
+<h2 id="what-this-row-enables">What this row enables</h2>
+<p>This is a single row from <code>int_account_activity_weekly</code> for acc_002, an account heading toward churn. Every churn signal downstream is derived from rows shaped exactly like this:</p>
+<table>
+<thead>
+<tr>
+<th>column</th>
+<th>value</th>
+<th>what it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>account_id</td>
+<td>acc_002</td>
+<td></td>
+</tr>
+<tr>
+<td>week_start</td>
+<td>2026-06-22</td>
+<td></td>
+</tr>
+<tr>
+<td>wau</td>
+<td>3</td>
+<td>3 active users this week</td>
+</tr>
+<tr>
+<td>wau_rolling_4w</td>
+<td>4.5</td>
+<td>avg WAU last 4 weeks</td>
+</tr>
+<tr>
+<td>wau_rolling_prev_4w</td>
+<td>9.2</td>
+<td>avg WAU the 4 weeks before that</td>
+</tr>
+<tr>
+<td>usage_trend_pct</td>
+<td>−0.51</td>
+<td><strong>51% drop</strong> in engagement</td>
+</tr>
+<tr>
+<td>active_user_ratio</td>
+<td>0.15</td>
+<td>3 of 20 contracted seats active</td>
+</tr>
+<tr>
+<td>days_to_renewal</td>
+<td>16</td>
+<td>renewal in 16 days</td>
+</tr>
+<tr>
+<td>days_since_last_event</td>
+<td>2</td>
+<td>someone did log in recently</td>
+</tr>
+</tbody>
+</table>
+<p>At a glance: declining engagement, low seat utilization, renewal in two weeks. The scoring model will flag this account HIGH. The alert will reach a CSM. That sequence starts here, with a row that exists only because the spine generated it. There may be weeks in acc_002's history where there were no events at all, and those silent weeks are part of the rolling average that computed <code>usage_trend_pct = −0.51</code>.</p>
+<p><em>The full model is in <a href="https://github.com/PZawieja/churn-early-warning-platform/blob/main/models/intermediate/int_account_activity_weekly.sql"><code>models/intermediate/int_account_activity_weekly.sql</code></a> in the repo.</em></p>
+<p>The spine gives us the shape. Part 3 is about what to measure inside it: which signals actually predict churn, why <code>active_user_ratio</code> beats raw WAU, and one placement decision I'd make differently today.</p>
+<div class="takeaways">
+<h2>Takeaways</h2>
+<ul>
+<li><strong>Generate the spine first, then left-join events.</strong> Never aggregate from events directly — zero-activity weeks are invisible from the event table, and silence is a signal.</li>
+<li><strong>COALESCE every nullable column after the join.</strong> NULL and zero are not the same downstream. A NULL WAU means "no data" to some functions; a zero means "no activity." Make it explicit.</li>
+<li><strong>A complete spine makes ROWS BETWEEN N PRECEDING reliable.</strong> Without it, the window covers whatever rows exist, which may span months. With it, row counting and time counting are equivalent.</li>
+<li><strong>The is_incremental() guard is not optional at scale.</strong> Without it, every dbt run reprocesses the full history. The 13-week filter (not 12) gives a one-week buffer for late-arriving events.</li>
+<li><strong>unique_combination_of_columns(account_id, week_start) is the grain test.</strong> unique on account_id alone always passes on a spine — it tells you nothing. Only the combination test validates the actual grain.</li>
+</ul>
+</div>
+
+        <div class="rss-callout">
+          New blog posts on analytics engineering and practical AI. <a href="/writing/feed.xml">Subscribe via RSS →</a>
+        </div>
+
+        <section class="related-reading" aria-labelledby="related-heading">
+          <h2 id="related-heading">More like this</h2>
+          <div class="related-grid">
+            <a href="claude-code-hooks-dbt.html" class="related-card" data-category="AI">
+              <span>AI · 27 Nov 2026</span>
+              <h3>Claude followed my CLAUDE.md 10 times out of 10. Then I asked nicely.</h3>
+              <span>8 min read →</span>
+            </a>
+            <a href="churn-ewp-01-architecture.html" class="related-card" data-category="dbt">
+              <span>dbt · 26 Nov 2026</span>
+              <h3>Building a Churn Early-Warning Platform, Part 1: Architecture Before SQL</h3>
+              <span>9 min read →</span>
+            </a>
+            <a href="data-pull-requests-show-the-numbers.html" class="related-card" data-category="dbt">
+              <span>dbt · 25 Nov 2026</span>
+              <h3>Reviewers can read your SQL. Show them the numbers.</h3>
+              <span>6 min read →</span>
+            </a>
+          </div>
+        </section>
+
+        <footer class="article-footer">
+          <p class="byline">Written by <strong>Piotr Zawieja</strong> — Analytics Engineer. Code examples use synthetic data.</p>
+          <a href="/writing/" class="back-link">← Back to blog</a>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <footer class="container site-footer">
+    <span>© 2026 Piotr Zawieja</span>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/projects/">Projects</a>
+      <a href="/about/">About</a>
+      <a href="/writing/feed.xml">RSS</a>
+      <a href="https://github.com/PZawieja">GitHub</a>
+    </div>
+  </footer>
+
+  <div id="lightbox-overlay"><img id="lightbox-img" alt=""></div>
+  <script>
+    (function () {
+      var overlay = document.getElementById("lightbox-overlay");
+      var overlayImg = document.getElementById("lightbox-img");
+      var toc = document.querySelector(".article-toc");
+
+      if (toc) {
+        var mobileViewport = window.matchMedia("(max-width: 800px)");
+        var syncToc = function () {
+          toc.open = !mobileViewport.matches;
+        };
+        syncToc();
+        mobileViewport.addEventListener("change", syncToc);
+      }
+
+      document.querySelectorAll(".article-body img").forEach(function (img) {
+        img.addEventListener("click", function () {
+          overlayImg.src = img.src;
+          overlayImg.alt = img.alt;
+          overlay.classList.add("active");
+        });
+      });
+
+      overlay.addEventListener("click", function () {
+        overlay.classList.remove("active");
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          overlay.classList.remove("active");
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>
