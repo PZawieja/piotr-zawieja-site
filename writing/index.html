@@ -38,33 +38,34 @@
 
   <main class="container">
     <header class="page-intro writing-intro">
-      <p class="eyebrow">Blog · <span id="total-count">42</span> posts</p>
+      <p class="eyebrow">Blog · <span id="total-count">43</span> posts</p>
       <h1>Good data work is worth explaining.</h1>
       <p>Practical posts on analytics engineering, semantic layers, and AI agents built with trust in mind.</p>
     </header>
 
     <section aria-label="Latest blog post">
-      <a class="featured-post" href="churn-ewp-02-spine.html" data-category="dbt" data-tags="dbt">
+      <a class="featured-post" href="agent-should-query-as-the-asker.html" data-category="AI" data-tags="AI,data-quality">
         <div class="featured-copy">
           <div>
             <div class="featured-topline">
               <span class="latest-label">Latest post</span>
-              <span>30 Nov 2026</span>
+              <span>1 Dec 2026</span>
             </div>
             <div class="category-tags">
-              <span class="category-tag">dbt</span>
+              <span class="category-tag">AI</span>
+              <span class="category-tag secondary">Data quality</span>
             </div>
-            <h2>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</h2>
-            <p class="featured-description">Aggregating usage events directly loses zero-activity weeks — and silence is the strongest churn signal. Here is the spine pattern that makes it visible.</p>
+            <h2>Your analytics agent should query as the person asking</h2>
+            <p class="featured-description">A shared service account switches off row-level security for your analytics agent. Query as the asker, then fix the cache, eval and summary leaks.</p>
           </div>
           <div class="featured-meta">
-            <span>9 min read</span>
+            <span>8 min read</span>
             <span>Read the latest post →</span>
           </div>
         </div>
         <figure class="featured-art">
-          <img src="/assets/posts/churn-ewp-02-spine/cover.jpg" alt="Isometric illustration of a warehouse wall of pigeonhole shelves laid out as a grid, most slots holding small parcels. One run of slots in a single row is empty and lined in gold. A person on a rolling ladder shines a flashlight into the empty slots while a second person with a clipboard looks up from below.">
-          <figcaption class="featured-caption">Every account gets a slot for every week, so the empty ones show up.</figcaption>
+          <img src="/assets/posts/agent-should-query-as-the-asker/cover.jpeg" alt="Isometric hotel corridor at night: a person opens one glowing door with a key card while a large brass master key hangs on a hook marked with a database icon, its red shadow stretching across every other door.">
+          <figcaption class="featured-caption">A key card opens one room. A shared agent account is the master key.</figcaption>
         </figure>
       </a>
     </section>
@@ -75,6 +76,16 @@
         <span>Newest 6 after the latest</span>
       </div>
       <div class="recent-grid">
+        <a class="recent-card" href="churn-ewp-02-spine.html" data-category="dbt">
+          <figure class="recent-art">
+            <img src="/assets/posts/churn-ewp-02-spine/cover.jpg" alt="Isometric illustration of a warehouse wall of pigeonhole shelves laid out as a grid, most slots holding small parcels. One run of slots in a single row is empty and lined in gold. A person on a rolling ladder shines a flashlight into the empty slots while a second person with a clipboard looks up from below." loading="lazy">
+          </figure>
+          <div class="recent-body">
+            <p class="recent-meta"><span class="recent-tag">dbt</span><span>30 Nov</span></p>
+            <h3>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</h3>
+            <p class="recent-read">9 min read</p>
+          </div>
+        </a>
         <a class="recent-card" href="claude-code-hooks-dbt.html" data-category="AI">
           <figure class="recent-art">
             <img src="/assets/posts/claude-code-hooks-dbt/cover.jpg" alt="Isometric illustration of two floating platforms joined by a dotted line. On the left, a manager leans over a desk pointing at a laptop while a rulebook pinned to a corkboard sits behind them. On the right, a person carrying a laptop is stopped at a glowing gold turnstile in front of a server-room door, while a colleague keeps working at a nearby desk." loading="lazy">
@@ -123,16 +134,6 @@
             <p class="recent-meta"><span class="recent-tag">Snowflake</span><span>24 Nov</span></p>
             <h3>Five things you believe about your Snowflake bill, tested</h3>
             <p class="recent-read">7 min read</p>
-          </div>
-        </a>
-        <a class="recent-card" href="snowflake-iceberg-share-without-exports.html" data-category="Snowflake">
-          <figure class="recent-art">
-            <img src="/assets/posts/snowflake-iceberg-share-without-exports/cover.jpg" alt="Illustration of a layered iceberg inside a gold ring, read in place by light beams from a lantern, a small boat and a person with a laptop, while a cracked copy drifts away on the left." loading="lazy">
-          </figure>
-          <div class="recent-body">
-            <p class="recent-meta"><span class="recent-tag">Snowflake · Data quality</span><span>24 Nov</span></p>
-            <h3>Your nightly export is a second copy nobody governs</h3>
-            <p class="recent-read">8 min read</p>
           </div>
         </a>
       </div>
@@ -207,6 +208,15 @@
       <p class="archive-summary" id="archive-summary" aria-live="polite"></p>
       <div class="archive-list" id="archive-list">
         <h3 class="archive-month" data-month="November 2026">November 2026</h3>
+        <a class="archive-row" href="churn-ewp-02-spine.html" data-category="dbt" data-tags="dbt" data-month="November 2026" data-in-recent>
+          <span class="archive-date">30 Nov</span>
+          <span class="archive-tag">dbt</span>
+          <span class="archive-text">
+            <strong>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</strong>
+            <span>Aggregating usage events directly loses zero-activity weeks — and silence is the strongest churn signal. Here is the spine pattern that makes it visible.</span>
+          </span>
+          <span class="archive-time">9 min</span>
+        </a>
         <a class="archive-row" href="claude-code-hooks-dbt.html" data-category="AI" data-tags="AI,dbt" data-month="November 2026" data-in-recent>
           <span class="archive-date">27 Nov</span>
           <span class="archive-tag">AI</span>
@@ -252,7 +262,7 @@
           </span>
           <span class="archive-time">7 min</span>
         </a>
-        <a class="archive-row" href="snowflake-iceberg-share-without-exports.html" data-category="Snowflake" data-tags="Snowflake,data-quality" data-month="November 2026" data-in-recent>
+        <a class="archive-row" href="snowflake-iceberg-share-without-exports.html" data-category="Snowflake" data-tags="Snowflake,data-quality" data-month="November 2026">
           <span class="archive-date">24 Nov</span>
           <span class="archive-tag">Snowflake</span>
           <span class="archive-text">
@@ -582,7 +592,7 @@
     </section>
 
     <footer class="site-footer">
-      <span>© 2026 Piotr Zawieja · 42 posts</span>
+      <span>© 2026 Piotr Zawieja · 43 posts</span>
       <div class="footer-links">
         <a href="/">Home</a>
         <a href="/projects/">Projects</a>

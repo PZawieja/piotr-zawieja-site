@@ -7,6 +7,13 @@
     <language>en</language>
     <atom:link href="https://goldlayer.dev/writing/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>Your analytics agent should query as the person asking</title>
+      <link>https://goldlayer.dev/writing/agent-should-query-as-the-asker.html</link>
+      <guid isPermaLink="true">https://goldlayer.dev/writing/agent-should-query-as-the-asker.html</guid>
+      <pubDate>Tue, 01 Dec 2026 09:06:28 +0000</pubDate>
+      <description>A shared service account switches off row-level security for your analytics agent. Query as the asker, then fix the cache, eval and summary leaks.</description>
+    </item>
+    <item>
       <title>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</title>
       <link>https://goldlayer.dev/writing/churn-ewp-02-spine.html</link>
       <guid isPermaLink="true">https://goldlayer.dev/writing/churn-ewp-02-spine.html</guid>

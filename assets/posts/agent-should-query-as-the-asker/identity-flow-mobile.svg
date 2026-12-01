@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1120" viewBox="0 0 600 1120" role="img" aria-labelledby="t d">
+<title id="t">Shared service account vs querying as the asker</title>
+<desc id="d">Top: both users go through the agent as the owner account and see all regions. Bottom: the agent obtains a warehouse token for Emma and she sees only Oregon.</desc>
+<defs>
+<style>
+.sans { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0614a"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a9e7e"/></marker>
+</defs>
+<rect width="600" height="1120" rx="24" fill="#0d0d0f"/>
+<rect x="1" y="1" width="598" height="1118" rx="23" fill="none" stroke="#2a2924" stroke-width="2"/>
+<text x="40" y="56" class="mono" font-size="14" fill="#c8a96e" letter-spacing="3">COPPER KETTLE · FICTIONAL</text>
+<text x="40" y="96" class="sans" font-size="27" fill="#f0ece4" font-weight="700">Who the warehouse</text>
+<text x="40" y="130" class="sans" font-size="27" fill="#f0ece4" font-weight="700">thinks is asking</text>
+<text x="40" y="180" class="mono" font-size="13" fill="#c0614a" letter-spacing="2">ONE SHARED ACCOUNT</text>
+<rect x="40" y="200" width="250" height="48" rx="8" fill="#131311" stroke="#2a2924" stroke-width="1.5"/><text x="165" y="230" text-anchor="middle" class="sans" font-size="16" fill="#f0ece4">Emma (Oregon)</text>
+<rect x="310" y="200" width="250" height="48" rx="8" fill="#131311" stroke="#2a2924" stroke-width="1.5"/><text x="435" y="230" text-anchor="middle" class="sans" font-size="16" fill="#f0ece4">Jake (finance)</text>
+<line x1="165" y1="248" x2="250" y2="280" stroke="#8a8680" stroke-width="1.5"/><line x1="435" y1="248" x2="350" y2="280" stroke="#8a8680" stroke-width="1.5"/><rect x="200" y="280" width="200" height="48" rx="8" fill="#131311" stroke="#2a2924" stroke-width="1.5"/><text x="300" y="310" text-anchor="middle" class="sans" font-size="17" fill="#f0ece4">agent</text>
+<line x1="300" y1="328" x2="300" y2="370" stroke="#c0614a" stroke-width="2" marker-end="url(#ar)"/>
+<text x="316" y="355" class="mono" font-size="13" fill="#c0614a">as transformer</text>
+<rect x="40" y="376" width="520" height="70" rx="10" fill="#1d1512" stroke="#c0614a" stroke-width="2"/>
+<text x="300" y="406" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#f0ece4">warehouse</text>
+<text x="300" y="430" text-anchor="middle" class="mono" font-size="13" fill="#c0614a">owner → policy skipped</text>
+<text x="300" y="480" text-anchor="middle" class="sans" font-size="16" fill="#f0ece4">both see <tspan class="mono" fill="#c0614a">Oregon · Washington · California</tspan></text>
+<line x1="40" y1="520" x2="560" y2="520" stroke="#2a2924" stroke-width="1.5" stroke-dasharray="6 6"/>
+<text x="40" y="566" class="mono" font-size="13" fill="#7a9e7e" letter-spacing="2">QUERY AS THE ASKER</text>
+<rect x="40" y="586" width="200" height="48" rx="8" fill="#131311" stroke="#2a2924" stroke-width="1.5"/><text x="140" y="616" text-anchor="middle" class="sans" font-size="16" fill="#f0ece4">Emma (Oregon)</text>
+<line x1="240" y1="610" x2="316" y2="610" stroke="#7a9e7e" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="320" y="586" width="240" height="48" rx="8" fill="#131311" stroke="#2a2924" stroke-width="1.5"/><text x="440" y="616" text-anchor="middle" class="sans" font-size="17" fill="#f0ece4">agent</text>
+<text x="40" y="664" class="mono" font-size="12" fill="#8a8680">token issued for the agent only</text>
+<line x1="440" y1="634" x2="440" y2="690" stroke="#8a8680" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="320" y="694" width="240" height="64" rx="8" fill="#17150f" stroke="#2a2924" stroke-width="1.5"/>
+<text x="440" y="720" text-anchor="middle" class="sans" font-size="14" fill="#f0ece4">identity provider</text>
+<text x="440" y="742" text-anchor="middle" class="mono" font-size="12" fill="#8a8680">OAuth / token exchange</text>
+<text x="40" y="732" class="mono" font-size="12" fill="#7a9e7e">new token: warehouse,</text>
+<text x="40" y="750" class="mono" font-size="12" fill="#7a9e7e">issued for Emma</text>
+<line x1="440" y1="758" x2="440" y2="806" stroke="#7a9e7e" stroke-width="2" marker-end="url(#ag)"/>
+<text x="456" y="790" class="mono" font-size="13" fill="#7a9e7e">as emma</text>
+<rect x="40" y="812" width="520" height="70" rx="10" fill="#121813" stroke="#7a9e7e" stroke-width="2"/>
+<text x="300" y="842" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#f0ece4">warehouse</text>
+<text x="300" y="866" text-anchor="middle" class="mono" font-size="13" fill="#7a9e7e">policy applied</text>
+<text x="300" y="918" text-anchor="middle" class="sans" font-size="16" fill="#f0ece4">Emma sees <tspan class="mono" fill="#7a9e7e">Oregon</tspan></text>
+<text x="40" y="990" class="sans" font-size="15" fill="#8a8680">The agent never forwards the token it</text>
+<text x="40" y="1014" class="sans" font-size="15" fill="#8a8680">received. It asks for one issued for</text>
+<text x="40" y="1038" class="sans" font-size="15" fill="#8a8680">the warehouse.</text>
+</svg>
