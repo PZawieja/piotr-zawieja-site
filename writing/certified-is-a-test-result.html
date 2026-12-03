@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Certified is a test result, not a badge — Piotr Zawieja</title>
+<meta name="description" content="A hand-set 'certified' tag never fails. Compute each dbt model's trust tier from this run's evidence, gate promotion in CI, and downgrade automatically.">
+<meta property="og:title" content="Certified is a test result, not a badge">
+<meta property="og:description" content="A hand-set 'certified' tag never fails. Compute each dbt model's trust tier from this run's evidence, gate promotion in CI, and downgrade automatically.">
+<meta property="og:url" content="https://goldlayer.dev/writing/certified-is-a-test-result.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://goldlayer.dev/assets/posts/certified-is-a-test-result/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="Piotr Zawieja — Blog" href="https://goldlayer.dev/writing/feed.xml">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0d0d0f;
+    --surface: #141417;
+    --border:  #232328;
+    --accent:  #e8d5b0;
+    --accent2: #c8a96e;
+    --text:    #d4d0c8;
+    --muted:   #7a7870;
+    --dim:     #4a4844;
+    --white:   #f0ece4;
+    --mono:    'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    --sans:    'Inter', system-ui, -apple-system, sans-serif;
+    --serif:   'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --max:     680px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Nav ──────────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(13,13,15,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  nav .inner {
+    max-width: 860px; margin: 0 auto; padding: 0 1.5rem;
+    height: 52px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .nav-brand { display: flex; align-items: center; gap: 0.55rem; font-family: var(--mono); font-size: 0.8rem; color: var(--accent2); }
+  .nav-brand a { display: flex; align-items: center; gap: 0.55rem; color: inherit; text-decoration: none; }
+  .nav-logo { width: 22px; height: 22px; flex-shrink: 0; }
+  .nav-back { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+  .nav-back:hover { color: var(--accent); }
+
+  /* ─── Article layout ───────────────────────────────────────── */
+  .article-wrap { max-width: var(--max); margin: 0 auto; padding: 6rem 1.5rem 5rem; }
+
+  /* ─── Header ───────────────────────────────────────────────── */
+  .article-meta { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+  .meta-tag {
+    font-family: var(--mono); font-size: 0.68rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); background: rgba(200,169,110,0.08);
+    border: 1px solid rgba(200,169,110,0.2);
+    padding: 0.2rem 0.6rem; border-radius: 3px;
+  }
+
+  .meta-date { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); }
+
+  .article-title {
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    line-height: 1.15; letter-spacing: -0.02em;
+    color: var(--white); margin-bottom: 1.5rem;
+  }
+
+  .article-lede {
+    font-size: 1.05rem; color: var(--muted);
+    line-height: 1.7; margin-bottom: 2rem;
+    padding-bottom: 2rem; border-bottom: 1px solid var(--border);
+  }
+
+  /* ─── Body ─────────────────────────────────────────────────── */
+  .article-body { font-size: 1rem; line-height: 1.8; }
+
+  .article-body p { margin-bottom: 1.3rem; color: var(--text); }
+
+  .article-body h2 {
+    font-family: var(--serif); font-size: 1.45rem; font-weight: 700;
+    color: var(--white); letter-spacing: -0.02em;
+    margin: 2.5rem 0 1rem;
+  }
+
+  .article-body h3 {
+    font-family: var(--sans); font-size: 1rem; font-weight: 600;
+    color: var(--white); margin: 2rem 0 0.75rem;
+  }
+
+  .article-body strong { color: var(--white); font-weight: 600; }
+
+  .article-body a { color: var(--accent); text-decoration: underline; text-decoration-color: rgba(232,213,176,0.3); }
+  .article-body a:hover { color: var(--white); }
+
+  .article-body hr {
+    border: none; border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* ─── Screenshots ──────────────────────────────────────────── */
+  .article-body img {
+    max-width: 100%; display: block;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 1.75rem 0;
+    cursor: zoom-in;
+  }
+
+  .article-body figure { margin: 1.75rem 0; }
+  .article-body figure img { margin: 0 0 0.6rem; }
+  .article-body figcaption {
+    font-size: 0.78rem; color: var(--dim); text-align: center;
+  }
+
+  #lightbox-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(13,13,15,0.94);
+    display: none; align-items: center; justify-content: center;
+    padding: 3rem 1.5rem; cursor: zoom-out;
+  }
+  #lightbox-overlay.active { display: flex; }
+  #lightbox-overlay img {
+    max-width: 100%; max-height: 100%;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 0;
+  }
+
+  /* ─── Code ─────────────────────────────────────────────────── */
+  .article-body code {
+    font-family: var(--mono); font-size: 0.85em;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--accent); border-radius: 3px;
+    padding: 0.1em 0.4em;
+  }
+
+  .article-body pre {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0; overflow-x: auto;
+  }
+
+  .article-body pre code {
+    background: none; border: none; padding: 0;
+    color: var(--text); font-size: 0.82rem; line-height: 1.6;
+  }
+
+  .article-body pre .comment { color: var(--dim); }
+  .article-body pre .keyword { color: var(--accent2); }
+  .article-body pre .string  { color: var(--accent); }
+  .article-body pre .tag     { color: var(--muted); }
+
+  /* ─── Lists ────────────────────────────────────────────────── */
+  .article-body ul {
+    list-style: none; margin: 1rem 0 1.3rem; padding: 0;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+
+  .article-body ul li { padding-left: 1.25rem; position: relative; }
+  .article-body ul li::before {
+    content: '—'; position: absolute; left: 0;
+    color: var(--accent2); font-family: var(--mono); font-size: 0.8em;
+  }
+
+  /* ─── Comparison grids (tradeoff-grid / strategy-grid) ────── */
+  .tradeoff-grid, .strategy-grid {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .tradeoff-row, .strategy-row {
+    display: grid;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .tradeoff-row { grid-template-columns: repeat(4, 1fr); }
+  .strategy-row { grid-template-columns: repeat(3, 1fr); }
+
+  .tradeoff-row:last-child, .strategy-row:last-child { border-bottom: none; }
+
+  .tradeoff-row.header, .strategy-row.header {
+    background: var(--surface);
+  }
+
+  .tradeoff-row.header .tradeoff-cell,
+  .strategy-row.header .strategy-cell {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  .tradeoff-cell, .strategy-cell {
+    padding: 0.7rem 0.9rem;
+    border-right: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .tradeoff-cell:last-child, .strategy-cell:last-child { border-right: none; }
+
+  /* ─── Timestamp definition block (ts-block) ────────────────── */
+  .ts-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .ts-row {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .ts-row:last-child { border-bottom: none; }
+
+  .ts-label {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent2);
+    padding: 0.75rem 1rem;
+    border-right: 1px solid var(--border);
+    background: rgba(200,169,110,0.04);
+  }
+
+  .ts-desc {
+    padding: 0.75rem 1rem;
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ─── doc-table / generic article tables ───────────────────── */
+  .article-body table, .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .article-body th, .doc-table th {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 0.6rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .article-body td, .doc-table td {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* ─── Post brief (2-3 bullets right after the opening hook) ─ */
+  .post-brief {
+    border-left: 2px solid var(--accent2);
+    padding: 0.15rem 0 0.15rem 1.25rem;
+    margin: 1.5rem 0 2.25rem;
+  }
+
+  .post-brief ul { margin: 0 !important; padding-left: 0 !important; gap: 0.45rem !important; }
+
+  .post-brief ul li {
+    color: var(--white); font-size: 1.02rem; line-height: 1.5;
+    padding-left: 1.1rem !important;
+  }
+
+  .post-brief ul li::before { content: '›' !important; font-size: 1em !important; }
+
+  /* ─── Takeaways ────────────────────────────────────────────── */
+  .takeaways {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px; padding: 1.5rem 1.5rem 1.5rem 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .takeaways h2 {
+    font-size: 0.75rem !important; font-family: var(--mono) !important;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2) !important; margin: 0 0 1rem !important;
+  }
+
+  .takeaways ul { margin: 0 !important; }
+
+  .takeaways ul li { color: var(--text); font-size: 0.92rem; }
+
+  /* ─── Decision tree (quick "if X, do Y" reference) ─────────── */
+  .decision-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px;
+    margin: 2rem 0;
+    overflow: hidden;
+  }
+
+  .decision-tree-title {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 1.1rem 1.25rem 0.6rem;
+  }
+
+  .decision-step {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 0.5rem 0.9rem;
+    padding: 0.7rem 1.25rem;
+    border-top: 1px solid var(--border);
+    align-items: baseline;
+  }
+
+  .decision-step:first-of-type { border-top: none; }
+
+  .decision-q {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--white);
+    line-height: 1.5;
+  }
+
+  .decision-a { font-size: 0.9rem; color: var(--text); line-height: 1.55; }
+  .decision-a strong { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .decision-step { grid-template-columns: 1fr; gap: 0.25rem; }
+  }
+
+  /* ─── Related articles ─────────────────────────────────────── */
+  .related-section {
+    margin-top: 3rem; padding-top: 2.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .related-label {
+    font-family: var(--mono); font-size: 0.7rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 1rem;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .related-card {
+    display: block; padding: 1rem 1.1rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; text-decoration: none;
+    transition: border-color 0.15s;
+  }
+
+  .related-card:hover { border-color: var(--accent2); }
+  .related-card:hover .related-title { color: var(--accent); }
+
+  .related-tag {
+    font-family: var(--mono); font-size: 0.62rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 0.4rem; display: block;
+  }
+
+  .related-title {
+    font-size: 0.88rem; font-weight: 600;
+    color: var(--white); line-height: 1.35;
+    transition: color 0.15s; margin-bottom: 0.3rem;
+  }
+
+  .related-date {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--dim);
+  }
+
+  /* ─── RSS nudge ────────────────────────────────────────────── */
+  .rss-nudge {
+    margin-top: 2rem; padding: 1rem 1.25rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 0.85rem; color: var(--muted);
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+
+  .rss-nudge a { color: var(--accent2); text-decoration: none; font-family: var(--mono); font-size: 0.78rem; }
+  .rss-nudge a:hover { color: var(--accent); }
+
+  /* ─── Pull quote ───────────────────────────────────────────── */
+  .pull-quote {
+    border-left: 3px solid var(--accent2);
+    padding: 0.9rem 1.5rem;
+    margin: 2rem 0;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    color: var(--white);
+    line-height: 1.55;
+    font-style: italic;
+  }
+
+  /* ─── Callout boxes ────────────────────────────────────────── */
+  .callout {
+    border-radius: 6px;
+    padding: 1.1rem 1.4rem;
+    margin: 1.75rem 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    border: 1px solid var(--border);
+  }
+
+  .callout-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .callout p { margin-bottom: 0; color: var(--text); }
+
+  .callout-tip    { background: rgba(109,184,122,0.06); border-color: rgba(109,184,122,0.3); }
+  .callout-tip    .callout-label { color: #6db87a; }
+
+  .callout-warn   { background: rgba(200,169,110,0.06); border-color: rgba(200,169,110,0.3); }
+  .callout-warn   .callout-label { color: var(--accent2); }
+
+  .callout-info   { background: rgba(142,207,240,0.06); border-color: rgba(142,207,240,0.3); }
+  .callout-info   .callout-label { color: #8ecff0; }
+
+  /* ─── Byline ───────────────────────────────────────────────── */
+  .article-footer {
+    margin-top: 3rem; padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+
+  .byline { font-size: 0.85rem; color: var(--muted); }
+  .byline strong { color: var(--white); }
+
+  .back-link {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); text-decoration: none;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--accent); }
+
+  /* ─── Nav links ────────────────────────────────────────────── */
+  .nav-links {
+    display: flex; gap: 1.5rem; list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); letter-spacing: 0.06em;
+    text-transform: lowercase; text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ─── Mobile ───────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .article-wrap { padding: 5rem 1.25rem 4rem; }
+    .article-body pre { padding: 1rem; margin: 1.25rem 0; border-radius: 4px; }
+    .tradeoff-row { grid-template-columns: 1fr 1fr; }
+    .tradeoff-row.header .tradeoff-cell:nth-child(n+3),
+    .tradeoff-row .tradeoff-cell:nth-child(n+3) { display: none; }
+    .strategy-row { grid-template-columns: 1fr 1fr; }
+    .strategy-row.header .strategy-cell:last-child,
+    .strategy-row .strategy-cell:last-child { display: none; }
+    .ts-row { grid-template-columns: 1fr; }
+    .ts-label { border-right: none; border-bottom: 1px solid var(--border); }
+    .article-body table, .doc-table { display: block; overflow-x: auto; }
+    .nav-links { gap: 1rem; }
+    .nav-links a { font-size: 0.72rem; }
+    .related-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site-fern.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Piotr Zawieja home">
+        <span class="brand-mark">PZ</span>
+        <span>Piotr Zawieja</span>
+      </a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="/writing/" aria-current="page">Blog</a>
+        <a href="/projects/">Projects</a>
+        <a href="/about/">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="container article-layout" data-category="dbt">
+      <header class="article-header">
+        <a class="article-back" href="/writing/">← Back to blog</a>
+        <div class="article-meta">
+          <span class="category-tag">dbt</span>
+          <span class="category-tag secondary">Data quality</span>
+          <span>3 Dec 2026 · 8 min read</span>
+        </div>
+        <h1 class="article-title">Certified is a test result, not a badge</h1>
+        <p class="article-deck">A hand-set 'certified' tag never fails. Compute each dbt model's trust tier from this run's evidence, gate promotion in CI, and downgrade automatically.</p>
+      </header>
+
+      <details class="article-toc" open>
+        <summary>On this page</summary>
+        <div class="toc">
+<ul>
+<li><a href="#how-a-gold-table-goes-bad-without-anyone-noticing">How a gold table goes bad without anyone noticing</a></li>
+<li><a href="#a-tier-is-a-function-of-evidence-not-a-flag">A tier is a function of evidence, not a flag</a></li>
+<li><a href="#declare-the-target-compute-the-tier">Declare the target, compute the tier</a></li>
+<li><a href="#run-it-in-two-places">Run it in two places</a></li>
+<li><a href="#where-this-breaks">Where this breaks</a></li>
+<li><a href="#sources-and-version-notes">Sources and version notes</a></li>
+</ul>
+</div>
+
+      </details>
+
+      <div class="article-body">
+        <p>A "certified" badge is the only data-quality signal in your stack that can never fail. Tests fail, contracts fail, freshness checks fail. The badge just sits there, as true as the day someone set it.</p>
+<p>That used to cost a little trust. Now an AI agent reads the badge as an instruction ("prefer certified tables") and repeats whatever the table says, in full sentences, to people who can't check it.</p>
+<div class="post-brief">
+<ul>
+<li>Badges get set once, and the evidence behind them quietly expires.</li>
+<li>Agents and BI tools route to whatever metadata calls trusted.</li>
+<li>Tier logic you can copy: one YAML block, one script.</li>
+</ul>
+</div>
+
+<div class="callout callout-info">
+<span class="callout-label">context</span>
+<p>Frío Andino is a fictional cold-chain trucking company in Mendoza. Every dbt command and terminal output below comes from a real dbt-duckdb project I built for this post.</p>
+</div>
+
+<hr />
+<h2 id="how-a-gold-table-goes-bad-without-anyone-noticing">How a gold table goes bad without anyone noticing</h2>
+<p>Think of the hygiene sticker in a restaurant window. It says the kitchen passed an inspection. It doesn't say when. The sticker from three years ago looks exactly like this morning's.</p>
+<p>At Frío Andino, <code>fct_shipment_revenue</code> was certified in March. The usual steps: a review, a <code>certified: true</code> in <code>meta</code>, and a gold badge in the catalog. In August a <code>unique</code> test on <code>shipment_id</code> blocked a deploy, so someone set it to <code>severity: warn</code>, which never fails a build unless you run with <code>--warn-error</code>. The plan was to fix it next sprint.</p>
+<p>Since then, every build has been green. Shipment 1004 is in the table twice, so October revenue is overstated by 1.84 million pesos. The badge still says gold.</p>
+<p><img src="../assets/posts/certified-is-a-test-result/green-build-gold-badge.png" alt="dbt build finishing PASS=6 WARN=1 ERROR=0 on the unique test, next to a catalog card showing fct_shipment_revenue with a gold certified badge and shipment 1004 listed twice."></p>
+<p>Nobody did anything unusual. The bug is that nothing connects the warning to the badge.</p>
+<hr />
+<h2 id="a-tier-is-a-function-of-evidence-not-a-flag">A tier is a function of evidence, not a flag</h2>
+<p>The fix is to stop storing trust and start computing it. Every build produces evidence: which tests ran, which passed, whether the contract held. A trust tier is a short rule over that evidence, rerun every time.</p>
+<p>My rule set has three tiers, and each one includes the one below:</p>
+<div class="ts-block">
+<div class="ts-row">
+<span class="ts-label">bronze</span>
+<span class="ts-desc">The model built in this run. That's all you know.</span>
+</div>
+<div class="ts-row">
+<span class="ts-label">silver</span>
+<span class="ts-desc">Has an owner (a dbt group), an enforced contract, and a primary key whose <code>unique</code> and <code>not_null</code> tests passed in this run.</span>
+</div>
+<div class="ts-row">
+<span class="ts-label">gold</span>
+<span class="ts-desc">Silver, plus at least one business-rule test, and every attached test returned <code>pass</code> in this run. A <code>warn</code> is not a pass.</span>
+</div>
+</div>
+
+<p><strong>No evidence, no tier:</strong> a test that didn't run didn't pass, and a warning is a failure you agreed to live with.</p>
+<figure>
+<picture>
+<source media="(max-width: 600px)" srcset="../assets/posts/certified-is-a-test-result/tier-ladder-mobile.svg">
+<img src="../assets/posts/certified-is-a-test-result/tier-ladder.svg" alt="A bronze, silver, gold ladder with an evidence gate before each step and a red arrow from gold down to bronze labelled one failing primary key test.">
+</picture>
+<figcaption>Each step up needs fresh evidence from this run. One failing primary-key test drops a model straight from gold to bronze.</figcaption>
+</figure>
+
+<hr />
+<h2 id="declare-the-target-compute-the-tier">Declare the target, compute the tier</h2>
+<p>You still write something in YAML, but it's a <em>target</em>, not a claim. The owner declares what the model should be, and the build decides what it is:</p>
+<pre><code class="language-yaml">models:
+  - name: fct_shipment_revenue
+    description: One row per refrigerated shipment with its charge in pesos.
+    config:
+      group: revenue
+      contract:
+        enforced: true
+      meta:
+        trust_target: gold
+        primary_key: shipment_id
+    columns:
+      - name: shipment_id
+        data_type: integer
+        data_tests:
+          - not_null
+          - unique
+      - name: status
+        data_type: varchar
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [delivered, returned, cancelled]
+</code></pre>
+<p>The <code>group</code> has to exist with an owner (<code>groups: - name: revenue</code>, <code>owner: {name: Revenue analytics}</code>). An enforced contract means listing every column with its <code>data_type</code>. Three are left out above to keep it short.</p>
+<p>dbt already writes the evidence down. Picture a kitchen: <code>manifest.json</code> is the recipe book (tests, contract, group per model), and <code>run_results.json</code> is this morning's log of what came out of the oven. The script reads both:</p>
+<pre><code class="language-python">import json
+import sys
+from pathlib import Path
+
+RANK = {&quot;none&quot;: 0, &quot;bronze&quot;: 1, &quot;silver&quot;: 2, &quot;gold&quot;: 3}
+target = Path(&quot;target&quot;)
+manifest = json.loads((target / &quot;manifest.json&quot;).read_text())
+results = json.loads((target / &quot;run_results.json&quot;).read_text())[&quot;results&quot;]
+status = {r[&quot;unique_id&quot;]: r[&quot;status&quot;] for r in results}
+
+
+def tests_for(model_id: str) -&gt; list[dict]:
+    return [
+        n
+        for n in manifest[&quot;nodes&quot;].values()
+        if n[&quot;resource_type&quot;] == &quot;test&quot;
+        and (n.get(&quot;attached_node&quot;) or n[&quot;depends_on&quot;][&quot;nodes&quot;][0]) == model_id
+    ]
+
+
+def tier(model: dict) -&gt; tuple[str, list[str]]:
+    if status.get(model[&quot;unique_id&quot;]) != &quot;success&quot;:
+        return &quot;none&quot;, [&quot;did not build in this run&quot;]
+    gaps = []
+    group = manifest[&quot;groups&quot;].get(f&quot;group.{model['package_name']}.{model['group']}&quot;)
+    if not (group and group.get(&quot;owner&quot;)):
+        gaps.append(&quot;no owner&quot;)
+    if not model[&quot;config&quot;][&quot;contract&quot;][&quot;enforced&quot;]:
+        gaps.append(&quot;contract not enforced&quot;)
+    pk = model[&quot;config&quot;][&quot;meta&quot;].get(&quot;primary_key&quot;)
+    tests = tests_for(model[&quot;unique_id&quot;])
+    pk_tests = {
+        t[&quot;test_metadata&quot;][&quot;name&quot;]
+        for t in tests
+        if t.get(&quot;column_name&quot;) == pk and status.get(t[&quot;unique_id&quot;]) == &quot;pass&quot;
+    }
+    if not {&quot;unique&quot;, &quot;not_null&quot;} &lt;= pk_tests:
+        gaps.append(f&quot;primary key {pk!r} lacks passing unique + not_null&quot;)
+    if gaps:
+        return &quot;bronze&quot;, gaps
+    business = [t for t in tests if t.get(&quot;column_name&quot;) != pk]
+    if not business:
+        gaps.append(&quot;no business-rule test&quot;)
+    failing = [t[&quot;name&quot;] for t in tests if status.get(t[&quot;unique_id&quot;]) != &quot;pass&quot;]
+    if failing:
+        gaps.append(f&quot;not passing: {', '.join(failing)}&quot;)
+    return (&quot;silver&quot;, gaps) if gaps else (&quot;gold&quot;, [])
+
+
+report = []
+for model in manifest[&quot;nodes&quot;].values():
+    if model[&quot;resource_type&quot;] != &quot;model&quot; or model[&quot;unique_id&quot;] not in status:
+        continue
+    computed, gaps = tier(model)
+    wanted = model[&quot;config&quot;][&quot;meta&quot;].get(&quot;trust_target&quot;, &quot;none&quot;)
+    report.append(
+        {&quot;model&quot;: model[&quot;name&quot;], &quot;tier&quot;: computed, &quot;target&quot;: wanted, &quot;gaps&quot;: gaps}
+    )
+
+(target / &quot;trust_tiers.json&quot;).write_text(json.dumps(report, indent=2))
+short = [r for r in report if RANK[r[&quot;tier&quot;]] &lt; RANK[r[&quot;target&quot;]]]
+for r in short:
+    print(f&quot;{r['model']}: {r['tier']} (target {r['target']}) - {'; '.join(r['gaps'])}&quot;)
+sys.exit(1 if short and &quot;--gate&quot; in sys.argv else 0)
+</code></pre>
+<p>Singular tests have no <code>attached_node</code>, so the script uses the first model they select from. They count as business-rule tests, which is usually what they are.</p>
+<hr />
+<h2 id="run-it-in-two-places">Run it in two places</h2>
+<p><strong>In CI, it's a promotion gate.</strong> Run <code>dbt build</code>, then <code>python scripts/trust_tiers.py --gate</code>. A model whose computed tier is below its <code>trust_target</code> fails the pull request, so promoting a model to gold means showing the evidence, not asking a reviewer for a badge.</p>
+<p><strong>In production, it's a downgrade.</strong> Run the same script without <code>--gate</code> after every scheduled build and load the result where your tools can read it. DuckDB reads the file directly:</p>
+<pre><code class="language-sql">SELECT model, tier, target, gaps
+FROM read_json('target/trust_tiers.json')
+WHERE tier &lt;&gt; target
+</code></pre>
+<p>Frío Andino's August build, run through it:</p>
+<p><img src="../assets/posts/certified-is-a-test-result/tier-gate-output.png" alt="trust_tiers.py --gate reporting fct_shipment_revenue as bronze against a gold target and exiting 1, then a DuckDB query showing the same row."></p>
+<p>Same green build, but the table now says bronze, and CI would have failed. Then point consumers at the computed tier: give the agent <code>trust_tiers.json</code> with a plain rule (numbers from gold only; say so when falling back to silver), and sync the tier into your catalog in place of the hand-set endorsement.</p>
+<div class="pull-quote">
+A badge records what someone believed once. A tier records what the build proved this morning.
+</div>
+
+<hr />
+<h2 id="where-this-breaks">Where this breaks</h2>
+<p>It's honest about tests, which means it's only as good as your tests.</p>
+<ul>
+<li><strong>Gold proves the tests passed, not that the metric is right.</strong> If <code>fct_shipment_revenue</code> counts returned shipments as revenue and no test checks that, it's still gold. Tiers make test coverage visible. They don't replace it.</li>
+<li><strong>Only models built in this run get a tier.</strong> Slim CI with <code>state:modified+</code> evaluates just the changed models, which is what you want for a gate. In production, run it after the full build.</li>
+<li><strong><code>dbt run</code> without tests downgrades everything.</strong> That's no evidence, no tier, working as designed, but warn your team before the first morning they see a page of bronze.</li>
+<li><strong>Raising <code>trust_target</code> alone won't trigger slim CI.</strong> dbt doesn't count <code>meta</code> edits as <code>state:modified</code>, so touch the model or run the gate on it explicitly.</li>
+<li><strong>On dbt v2, part of this could move earlier.</strong> Owner, contract and declared tests are static, which makes them candidates for a <a href="https://docs.getdbt.com/docs/build/checks">check</a> that blocks the build before anything compiles. Test results still need the post-build step.</li>
+</ul>
+<div class="decision-tree">
+<p class="decision-tree-title">A model just dropped below its target</p>
+<div class="decision-step">
+<span class="decision-q">Primary-key test failed or warned</span>
+<span class="decision-a">Treat it as an incident: duplicates or nulls are in a table people trust</span>
+</div>
+<div class="decision-step">
+<span class="decision-q">A business-rule test failed</span>
+<span class="decision-a">Ask the owner whether the rule or the data changed, then fix one of them</span>
+</div>
+<div class="decision-step">
+<span class="decision-q">The model didn't build</span>
+<span class="decision-a">Yesterday's data is still being read, so tell consumers it's stale</span>
+</div>
+</div>
+
+<p><strong>Try this at work:</strong> grep your project for <code>severity: warn</code> on any <code>unique</code> or <code>not_null</code> test of a model your team calls certified. Each hit is a badge that's been lying since the day that line was merged.</p>
+<div class="takeaways">
+<h2>Takeaways</h2>
+<ul>
+<li><strong>A badge can't fail</strong>, so it ends up describing the past. Agents and BI read it as the present.</li>
+<li><strong>Compute the tier on every build</strong> from <code>manifest.json</code> and <code>run_results.json</code>. dbt already records all the evidence you need.</li>
+<li><strong>No evidence, no tier</strong>: a test that didn't run, or returned <code>warn</code>, doesn't count as passing.</li>
+<li><strong>Declare a target, gate on it in CI</strong>: promotion to gold needs evidence, not a reviewer's goodwill.</li>
+<li><strong>Point consumers at the computed tier</strong>, not the hand-set tag, and invest in business-rule tests: gold stands on them.</li>
+</ul>
+</div>
+
+<h2 id="sources-and-version-notes">Sources and version notes</h2>
+<p>Checked on 23 November 2026. Tested with dbt-core 1.11.11 and dbt-duckdb 1.10.1. The script reads manifest v12 and run results v6, the artifact versions dbt v2.0 also uses.</p>
+<ul>
+<li><a href="https://docs.getdbt.com/docs/mesh/govern/model-contracts">Model contracts</a> and <a href="https://docs.getdbt.com/reference/resource-configs/contract">contract config</a></li>
+<li><a href="https://docs.getdbt.com/docs/build/groups">Groups</a> and <a href="https://docs.getdbt.com/reference/resource-configs/meta">meta</a> (under <code>config</code> since v1.10; <code>meta</code> changes don't trigger <code>state:modified</code>)</li>
+<li><a href="https://docs.getdbt.com/reference/artifacts/run-results-json">run_results.json</a> and <a href="https://docs.getdbt.com/reference/artifacts/manifest-json">manifest.json</a></li>
+<li><a href="https://docs.getdbt.com/reference/resource-configs/severity">Test severity</a> and <a href="https://docs.getdbt.com/docs/build/checks">checks</a> (v2 only)</li>
+</ul>
+<p>Which of your certified models would still be gold if you computed its tier tomorrow morning?</p>
+
+        <div class="rss-callout">
+          New blog posts on analytics engineering and practical AI. <a href="/writing/feed.xml">Subscribe via RSS →</a>
+        </div>
+
+        <section class="related-reading" aria-labelledby="related-heading">
+          <h2 id="related-heading">More like this</h2>
+          <div class="related-grid">
+            <a href="churn-ewp-02-spine.html" class="related-card" data-category="dbt">
+              <span>dbt · 30 Nov 2026</span>
+              <h3>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</h3>
+              <span>9 min read →</span>
+            </a>
+            <a href="claude-code-hooks-dbt.html" class="related-card" data-category="AI">
+              <span>AI · 27 Nov 2026</span>
+              <h3>Claude followed my CLAUDE.md 10 times out of 10. Then I asked nicely.</h3>
+              <span>8 min read →</span>
+            </a>
+            <a href="churn-ewp-01-architecture.html" class="related-card" data-category="dbt">
+              <span>dbt · 26 Nov 2026</span>
+              <h3>Building a Churn Early-Warning Platform, Part 1: Architecture Before SQL</h3>
+              <span>9 min read →</span>
+            </a>
+          </div>
+        </section>
+
+        <footer class="article-footer">
+          <p class="byline">Written by <strong>Piotr Zawieja</strong> — Analytics Engineer. Code examples use synthetic data.</p>
+          <a href="/writing/" class="back-link">← Back to blog</a>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <footer class="container site-footer">
+    <span>© 2026 Piotr Zawieja</span>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/projects/">Projects</a>
+      <a href="/about/">About</a>
+      <a href="/writing/feed.xml">RSS</a>
+      <a href="https://github.com/PZawieja">GitHub</a>
+    </div>
+  </footer>
+
+  <div id="lightbox-overlay"><img id="lightbox-img" alt=""></div>
+  <script>
+    (function () {
+      var overlay = document.getElementById("lightbox-overlay");
+      var overlayImg = document.getElementById("lightbox-img");
+      var toc = document.querySelector(".article-toc");
+
+      if (toc) {
+        var mobileViewport = window.matchMedia("(max-width: 800px)");
+        var syncToc = function () {
+          toc.open = !mobileViewport.matches;
+        };
+        syncToc();
+        mobileViewport.addEventListener("change", syncToc);
+      }
+
+      document.querySelectorAll(".article-body img").forEach(function (img) {
+        img.addEventListener("click", function () {
+          overlayImg.src = img.src;
+          overlayImg.alt = img.alt;
+          overlay.classList.add("active");
+        });
+      });
+
+      overlay.addEventListener("click", function () {
+        overlay.classList.remove("active");
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          overlay.classList.remove("active");
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

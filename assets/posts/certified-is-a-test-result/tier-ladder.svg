@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="t d">
+<title id="t">Trust tiers computed from evidence</title>
+<desc id="d">Bronze, silver and gold steps. An evidence gate sits before silver (owner, enforced contract, primary key tests pass) and before gold (business-rule test, every test passes, warn counts as fail). A red arrow drops from gold to bronze when one primary key test fails.</desc>
+<defs>
+<style>
+.sans { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c8a96e"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0614a"/></marker>
+</defs>
+<rect width="1200" height="680" rx="24" fill="#0d0d0f"/>
+<rect x="1" y="1" width="1198" height="678" rx="23" fill="none" stroke="#2a2924" stroke-width="2"/>
+<text x="54" y="62" class="mono" font-size="15" fill="#c8a96e" letter-spacing="3">RECOMPUTED ON EVERY BUILD</text>
+<text x="54" y="104" class="sans" font-size="32" fill="#f0ece4" font-weight="700">Each step up needs evidence from this run</text>
+<rect x="60" y="440" width="300" height="120" rx="10" fill="#131311" stroke="#8a6a4a" stroke-width="2"/>
+<text x="210" y="492" text-anchor="middle" class="sans" font-size="30" font-weight="700" fill="#c49a6c">bronze</text>
+<text x="210" y="528" text-anchor="middle" class="mono" font-size="15" fill="#8a8680">built in this run</text>
+<rect x="450" y="320" width="300" height="240" rx="10" fill="#131311" stroke="#8a8680" stroke-width="2"/>
+<text x="600" y="372" text-anchor="middle" class="sans" font-size="30" font-weight="700" fill="#d8d4cc">silver</text>
+<text x="600" y="408" text-anchor="middle" class="mono" font-size="15" fill="#8a8680">owned, contracted,</text>
+<text x="600" y="430" text-anchor="middle" class="mono" font-size="15" fill="#8a8680">primary key proven</text>
+<rect x="840" y="200" width="300" height="360" rx="10" fill="#131311" stroke="#c8a96e" stroke-width="2.5"/>
+<text x="990" y="252" text-anchor="middle" class="sans" font-size="30" font-weight="700" fill="#c8a96e">gold</text>
+<text x="990" y="288" text-anchor="middle" class="mono" font-size="15" fill="#8a8680">every test passed,</text>
+<text x="990" y="310" text-anchor="middle" class="mono" font-size="15" fill="#8a8680">business rules included</text>
+<rect x="250" y="160" width="290" height="130" rx="10" fill="#17150f" stroke="#2a2924" stroke-width="1.5"/>
+<text x="270" y="190" class="mono" font-size="13" fill="#c8a96e" letter-spacing="2">GATE TO SILVER</text>
+<text x="270" y="220" class="sans" font-size="16" fill="#f0ece4">✓ owner (dbt group)</text>
+<text x="270" y="246" class="sans" font-size="16" fill="#f0ece4">✓ contract enforced</text>
+<text x="270" y="272" class="sans" font-size="16" fill="#f0ece4">✓ PK unique + not_null pass</text>
+<line x1="360" y1="440" x2="446" y2="380" stroke="#c8a96e" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="590" y="150" width="230" height="130" rx="10" fill="#17150f" stroke="#2a2924" stroke-width="1.5"/>
+<text x="606" y="180" class="mono" font-size="13" fill="#c8a96e" letter-spacing="2">GATE TO GOLD</text>
+<text x="606" y="210" class="sans" font-size="16" fill="#f0ece4">✓ a business-rule test</text>
+<text x="606" y="236" class="sans" font-size="16" fill="#f0ece4">✓ every test = pass</text>
+<text x="606" y="262" class="sans" font-size="16" fill="#c0614a">✗ warn counts as fail</text>
+<line x1="750" y1="320" x2="836" y2="262" stroke="#c8a96e" stroke-width="2" marker-end="url(#ag)"/>
+<path d="M990,560 C990,600 260,600 214,566" fill="none" stroke="#c0614a" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ar)"/>
+<text x="600" y="644" text-anchor="middle" class="sans" font-size="17" fill="#c0614a">one failing primary-key test drops gold straight to bronze</text>
+</svg>
