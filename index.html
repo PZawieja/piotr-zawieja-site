@@ -46,20 +46,25 @@
       <!-- WRITING_START -->
       <div class="home-section-head">
         <h2 id="home-latest-title">Latest writing</h2>
-        <a href="/writing/">All 45 posts →</a>
+        <a href="/writing/">All 46 posts →</a>
       </div>
       <div class="home-read" data-category="dbt">
-        <a class="home-lead" href="/writing/dbt-incremental-merge-reads-whole-table.html" data-category="dbt">
+        <a class="home-lead" href="/writing/agent-written-dbt-models-test-the-rows.html" data-category="dbt">
           <p class="home-kicker">Newest post</p>
           <figure class="home-lead-art">
-            <img src="/assets/posts/dbt-incremental-merge-reads-whole-table/cover.jpg" alt="Miniature diorama of an e-bike depot on a concrete slab in a hazy brick warehouse. Long rows of grey e-bikes stand in racks; one rack of gold-tinted bikes sits under a gold pendant lamp, where a mechanic crouches checking a bike with a tablet, while a colleague with a clipboard stands at the end of the grey rows.">
+            <img src="/assets/posts/agent-written-dbt-models-test-the-rows/pr-diff-approved.png" alt="Pull request view of fct_payment_fees.sql with 34 changed lines: a rates lookup CTE, an INNER JOIN on is_domestic, and one ROUND expression with LEAST for enterprise; a reviewer comment reads &#x27;Much cleaner, LGTM&#x27; and CI shows not_null and unique passing.">
           </figure>
-          <h3>Your incremental model still reads the whole table</h3>
-          <p class="home-lead-copy">A dbt merge reads the entire target table unless you tell it otherwise. incremental_predicates fix it: 100M rows read became 1.08M in my test.</p>
-          <div class="home-meta"><span>5 Dec 2026</span><span class="home-meta-tag">dbt</span><span>6 min read</span></div>
+          <h3>The agent rewrote your dbt model. Review the rows, not the SQL</h3>
+          <p class="home-lead-copy">Line-by-line review misses the bugs coding agents make. Pin each business rule as rows in a dbt unit test, and let humans own the expected output.</p>
+          <div class="home-meta"><span>8 Dec 2026</span><span class="home-meta-tag">dbt</span><span>7 min read</span></div>
         </a>
         <div class="home-recent">
           <ul>
+            <li><a class="home-recent-item" href="/writing/dbt-incremental-merge-reads-whole-table.html" data-category="dbt">
+              <p class="home-kicker">dbt · Snowflake</p>
+              <h3>Your incremental model still reads the whole table</h3>
+              <div class="home-meta"><span>5 Dec</span><span>6 min</span></div>
+            </a></li>
             <li><a class="home-recent-item" href="/writing/certified-is-a-test-result.html" data-category="dbt">
               <p class="home-kicker">dbt · Data quality</p>
               <h3>Certified is a test result, not a badge</h3>
@@ -74,11 +79,6 @@
               <p class="home-kicker">dbt</p>
               <h3>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</h3>
               <div class="home-meta"><span>30 Nov</span><span>9 min</span></div>
-            </a></li>
-            <li><a class="home-recent-item" href="/writing/claude-code-hooks-dbt.html" data-category="AI">
-              <p class="home-kicker">AI · dbt</p>
-              <h3>Claude followed my CLAUDE.md 10 times out of 10. Then I asked nicely.</h3>
-              <div class="home-meta"><span>27 Nov</span><span>8 min</span></div>
             </a></li>
           </ul>
           <a class="home-recent-all" href="/writing/">Browse by topic: AI · dbt · Snowflake · Data quality →</a>

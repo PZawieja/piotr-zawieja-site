@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The agent rewrote your dbt model. Review the rows, not the SQL — Piotr Zawieja</title>
+<meta name="description" content="Line-by-line review misses the bugs coding agents make. Pin each business rule as rows in a dbt unit test, and let humans own the expected output.">
+<meta property="og:title" content="The agent rewrote your dbt model. Review the rows, not the SQL">
+<meta property="og:description" content="Line-by-line review misses the bugs coding agents make. Pin each business rule as rows in a dbt unit test, and let humans own the expected output.">
+<meta property="og:url" content="https://goldlayer.dev/writing/agent-written-dbt-models-test-the-rows.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://goldlayer.dev/assets/posts/agent-written-dbt-models-test-the-rows/pr-diff-approved.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="Piotr Zawieja — Blog" href="https://goldlayer.dev/writing/feed.xml">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0d0d0f;
+    --surface: #141417;
+    --border:  #232328;
+    --accent:  #e8d5b0;
+    --accent2: #c8a96e;
+    --text:    #d4d0c8;
+    --muted:   #7a7870;
+    --dim:     #4a4844;
+    --white:   #f0ece4;
+    --mono:    'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    --sans:    'Inter', system-ui, -apple-system, sans-serif;
+    --serif:   'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --max:     680px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Nav ──────────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(13,13,15,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  nav .inner {
+    max-width: 860px; margin: 0 auto; padding: 0 1.5rem;
+    height: 52px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .nav-brand { display: flex; align-items: center; gap: 0.55rem; font-family: var(--mono); font-size: 0.8rem; color: var(--accent2); }
+  .nav-brand a { display: flex; align-items: center; gap: 0.55rem; color: inherit; text-decoration: none; }
+  .nav-logo { width: 22px; height: 22px; flex-shrink: 0; }
+  .nav-back { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+  .nav-back:hover { color: var(--accent); }
+
+  /* ─── Article layout ───────────────────────────────────────── */
+  .article-wrap { max-width: var(--max); margin: 0 auto; padding: 6rem 1.5rem 5rem; }
+
+  /* ─── Header ───────────────────────────────────────────────── */
+  .article-meta { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+  .meta-tag {
+    font-family: var(--mono); font-size: 0.68rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); background: rgba(200,169,110,0.08);
+    border: 1px solid rgba(200,169,110,0.2);
+    padding: 0.2rem 0.6rem; border-radius: 3px;
+  }
+
+  .meta-date { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); }
+
+  .article-title {
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    line-height: 1.15; letter-spacing: -0.02em;
+    color: var(--white); margin-bottom: 1.5rem;
+  }
+
+  .article-lede {
+    font-size: 1.05rem; color: var(--muted);
+    line-height: 1.7; margin-bottom: 2rem;
+    padding-bottom: 2rem; border-bottom: 1px solid var(--border);
+  }
+
+  /* ─── Body ─────────────────────────────────────────────────── */
+  .article-body { font-size: 1rem; line-height: 1.8; }
+
+  .article-body p { margin-bottom: 1.3rem; color: var(--text); }
+
+  .article-body h2 {
+    font-family: var(--serif); font-size: 1.45rem; font-weight: 700;
+    color: var(--white); letter-spacing: -0.02em;
+    margin: 2.5rem 0 1rem;
+  }
+
+  .article-body h3 {
+    font-family: var(--sans); font-size: 1rem; font-weight: 600;
+    color: var(--white); margin: 2rem 0 0.75rem;
+  }
+
+  .article-body strong { color: var(--white); font-weight: 600; }
+
+  .article-body a { color: var(--accent); text-decoration: underline; text-decoration-color: rgba(232,213,176,0.3); }
+  .article-body a:hover { color: var(--white); }
+
+  .article-body hr {
+    border: none; border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* ─── Screenshots ──────────────────────────────────────────── */
+  .article-body img {
+    max-width: 100%; display: block;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 1.75rem 0;
+    cursor: zoom-in;
+  }
+
+  .article-body figure { margin: 1.75rem 0; }
+  .article-body figure img { margin: 0 0 0.6rem; }
+  .article-body figcaption {
+    font-size: 0.78rem; color: var(--dim); text-align: center;
+  }
+
+  #lightbox-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(13,13,15,0.94);
+    display: none; align-items: center; justify-content: center;
+    padding: 3rem 1.5rem; cursor: zoom-out;
+  }
+  #lightbox-overlay.active { display: flex; }
+  #lightbox-overlay img {
+    max-width: 100%; max-height: 100%;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 0;
+  }
+
+  /* ─── Code ─────────────────────────────────────────────────── */
+  .article-body code {
+    font-family: var(--mono); font-size: 0.85em;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--accent); border-radius: 3px;
+    padding: 0.1em 0.4em;
+  }
+
+  .article-body pre {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0; overflow-x: auto;
+  }
+
+  .article-body pre code {
+    background: none; border: none; padding: 0;
+    color: var(--text); font-size: 0.82rem; line-height: 1.6;
+  }
+
+  .article-body pre .comment { color: var(--dim); }
+  .article-body pre .keyword { color: var(--accent2); }
+  .article-body pre .string  { color: var(--accent); }
+  .article-body pre .tag     { color: var(--muted); }
+
+  /* ─── Lists ────────────────────────────────────────────────── */
+  .article-body ul {
+    list-style: none; margin: 1rem 0 1.3rem; padding: 0;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+
+  .article-body ul li { padding-left: 1.25rem; position: relative; }
+  .article-body ul li::before {
+    content: '—'; position: absolute; left: 0;
+    color: var(--accent2); font-family: var(--mono); font-size: 0.8em;
+  }
+
+  /* ─── Comparison grids (tradeoff-grid / strategy-grid) ────── */
+  .tradeoff-grid, .strategy-grid {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .tradeoff-row, .strategy-row {
+    display: grid;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .tradeoff-row { grid-template-columns: repeat(4, 1fr); }
+  .strategy-row { grid-template-columns: repeat(3, 1fr); }
+
+  .tradeoff-row:last-child, .strategy-row:last-child { border-bottom: none; }
+
+  .tradeoff-row.header, .strategy-row.header {
+    background: var(--surface);
+  }
+
+  .tradeoff-row.header .tradeoff-cell,
+  .strategy-row.header .strategy-cell {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  .tradeoff-cell, .strategy-cell {
+    padding: 0.7rem 0.9rem;
+    border-right: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .tradeoff-cell:last-child, .strategy-cell:last-child { border-right: none; }
+
+  /* ─── Timestamp definition block (ts-block) ────────────────── */
+  .ts-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .ts-row {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .ts-row:last-child { border-bottom: none; }
+
+  .ts-label {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent2);
+    padding: 0.75rem 1rem;
+    border-right: 1px solid var(--border);
+    background: rgba(200,169,110,0.04);
+  }
+
+  .ts-desc {
+    padding: 0.75rem 1rem;
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ─── doc-table / generic article tables ───────────────────── */
+  .article-body table, .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .article-body th, .doc-table th {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 0.6rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .article-body td, .doc-table td {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* ─── Post brief (2-3 bullets right after the opening hook) ─ */
+  .post-brief {
+    border-left: 2px solid var(--accent2);
+    padding: 0.15rem 0 0.15rem 1.25rem;
+    margin: 1.5rem 0 2.25rem;
+  }
+
+  .post-brief ul { margin: 0 !important; padding-left: 0 !important; gap: 0.45rem !important; }
+
+  .post-brief ul li {
+    color: var(--white); font-size: 1.02rem; line-height: 1.5;
+    padding-left: 1.1rem !important;
+  }
+
+  .post-brief ul li::before { content: '›' !important; font-size: 1em !important; }
+
+  /* ─── Takeaways ────────────────────────────────────────────── */
+  .takeaways {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px; padding: 1.5rem 1.5rem 1.5rem 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .takeaways h2 {
+    font-size: 0.75rem !important; font-family: var(--mono) !important;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2) !important; margin: 0 0 1rem !important;
+  }
+
+  .takeaways ul { margin: 0 !important; }
+
+  .takeaways ul li { color: var(--text); font-size: 0.92rem; }
+
+  /* ─── Decision tree (quick "if X, do Y" reference) ─────────── */
+  .decision-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px;
+    margin: 2rem 0;
+    overflow: hidden;
+  }
+
+  .decision-tree-title {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 1.1rem 1.25rem 0.6rem;
+  }
+
+  .decision-step {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 0.5rem 0.9rem;
+    padding: 0.7rem 1.25rem;
+    border-top: 1px solid var(--border);
+    align-items: baseline;
+  }
+
+  .decision-step:first-of-type { border-top: none; }
+
+  .decision-q {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--white);
+    line-height: 1.5;
+  }
+
+  .decision-a { font-size: 0.9rem; color: var(--text); line-height: 1.55; }
+  .decision-a strong { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .decision-step { grid-template-columns: 1fr; gap: 0.25rem; }
+  }
+
+  /* ─── Related articles ─────────────────────────────────────── */
+  .related-section {
+    margin-top: 3rem; padding-top: 2.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .related-label {
+    font-family: var(--mono); font-size: 0.7rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 1rem;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .related-card {
+    display: block; padding: 1rem 1.1rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; text-decoration: none;
+    transition: border-color 0.15s;
+  }
+
+  .related-card:hover { border-color: var(--accent2); }
+  .related-card:hover .related-title { color: var(--accent); }
+
+  .related-tag {
+    font-family: var(--mono); font-size: 0.62rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 0.4rem; display: block;
+  }
+
+  .related-title {
+    font-size: 0.88rem; font-weight: 600;
+    color: var(--white); line-height: 1.35;
+    transition: color 0.15s; margin-bottom: 0.3rem;
+  }
+
+  .related-date {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--dim);
+  }
+
+  /* ─── RSS nudge ────────────────────────────────────────────── */
+  .rss-nudge {
+    margin-top: 2rem; padding: 1rem 1.25rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 0.85rem; color: var(--muted);
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+
+  .rss-nudge a { color: var(--accent2); text-decoration: none; font-family: var(--mono); font-size: 0.78rem; }
+  .rss-nudge a:hover { color: var(--accent); }
+
+  /* ─── Pull quote ───────────────────────────────────────────── */
+  .pull-quote {
+    border-left: 3px solid var(--accent2);
+    padding: 0.9rem 1.5rem;
+    margin: 2rem 0;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    color: var(--white);
+    line-height: 1.55;
+    font-style: italic;
+  }
+
+  /* ─── Callout boxes ────────────────────────────────────────── */
+  .callout {
+    border-radius: 6px;
+    padding: 1.1rem 1.4rem;
+    margin: 1.75rem 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    border: 1px solid var(--border);
+  }
+
+  .callout-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .callout p { margin-bottom: 0; color: var(--text); }
+
+  .callout-tip    { background: rgba(109,184,122,0.06); border-color: rgba(109,184,122,0.3); }
+  .callout-tip    .callout-label { color: #6db87a; }
+
+  .callout-warn   { background: rgba(200,169,110,0.06); border-color: rgba(200,169,110,0.3); }
+  .callout-warn   .callout-label { color: var(--accent2); }
+
+  .callout-info   { background: rgba(142,207,240,0.06); border-color: rgba(142,207,240,0.3); }
+  .callout-info   .callout-label { color: #8ecff0; }
+
+  /* ─── Byline ───────────────────────────────────────────────── */
+  .article-footer {
+    margin-top: 3rem; padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+
+  .byline { font-size: 0.85rem; color: var(--muted); }
+  .byline strong { color: var(--white); }
+
+  .back-link {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); text-decoration: none;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--accent); }
+
+  /* ─── Nav links ────────────────────────────────────────────── */
+  .nav-links {
+    display: flex; gap: 1.5rem; list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); letter-spacing: 0.06em;
+    text-transform: lowercase; text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ─── Mobile ───────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .article-wrap { padding: 5rem 1.25rem 4rem; }
+    .article-body pre { padding: 1rem; margin: 1.25rem 0; border-radius: 4px; }
+    .tradeoff-row { grid-template-columns: 1fr 1fr; }
+    .tradeoff-row.header .tradeoff-cell:nth-child(n+3),
+    .tradeoff-row .tradeoff-cell:nth-child(n+3) { display: none; }
+    .strategy-row { grid-template-columns: 1fr 1fr; }
+    .strategy-row.header .strategy-cell:last-child,
+    .strategy-row .strategy-cell:last-child { display: none; }
+    .ts-row { grid-template-columns: 1fr; }
+    .ts-label { border-right: none; border-bottom: 1px solid var(--border); }
+    .article-body table, .doc-table { display: block; overflow-x: auto; }
+    .nav-links { gap: 1rem; }
+    .nav-links a { font-size: 0.72rem; }
+    .related-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site-fern.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Piotr Zawieja home">
+        <span class="brand-mark">PZ</span>
+        <span>Piotr Zawieja</span>
+      </a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="/writing/" aria-current="page">Blog</a>
+        <a href="/projects/">Projects</a>
+        <a href="/about/">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="container article-layout" data-category="dbt">
+      <header class="article-header">
+        <a class="article-back" href="/writing/">← Back to blog</a>
+        <div class="article-meta">
+          <span class="category-tag">dbt</span>
+          <span class="category-tag secondary">AI</span>
+          <span>8 Dec 2026 · 7 min read</span>
+        </div>
+        <h1 class="article-title">The agent rewrote your dbt model. Review the rows, not the SQL</h1>
+        <p class="article-deck">Line-by-line review misses the bugs coding agents make. Pin each business rule as rows in a dbt unit test, and let humans own the expected output.</p>
+      </header>
+
+      <details class="article-toc" open>
+        <summary>On this page</summary>
+        <div class="toc">
+<ul>
+<li><a href="#the-refactor-that-looked-like-an-improvement">The refactor that looked like an improvement</a></li>
+<li><a href="#tests-as-data-the-rows-are-the-spec">Tests as data: the rows are the spec</a></li>
+<li><a href="#split-the-files-by-who-may-change-them">Split the files by who may change them</a></li>
+<li><a href="#which-rows-to-write">Which rows to write</a></li>
+<li><a href="#where-this-breaks">Where this breaks</a></li>
+<li><a href="#sources-and-version-notes">Sources and version notes</a></li>
+</ul>
+</div>
+
+      </details>
+
+      <div class="article-body">
+        <p>Reading every line a coding agent writes is the weakest check you have on its work. The diff is tidy, the names are better than yours, and the bug sits in a line that looks exactly like the lines around it.</p>
+<p>"Always review AI-generated code" is good advice for a different problem. For a model that computes money, the question isn't whether the SQL reads well. It's whether the same inputs still produce the same rows.</p>
+<div class="post-brief">
+<ul>
+<li>A clean-looking refactor can still drop rows that no data test checks.</li>
+<li>Reviewers approve plausible diffs, and agents write very plausible diffs.</li>
+<li>Nine rows of expected output caught what a careful read missed.</li>
+</ul>
+</div>
+
+<div class="callout callout-info">
+<span class="callout-label">context</span>
+<p>Kanalpay is a fictional Amsterdam payments company. The model, fixtures and dbt output below come from a dbt-duckdb project I built for this post. The refactor is my reconstruction of two mistakes that generated SQL makes easily.</p>
+</div>
+
+<hr />
+<h2 id="the-refactor-that-looked-like-an-improvement">The refactor that looked like an improvement</h2>
+<p>Kanalpay's <code>fct_payment_fees</code> charges merchants a percentage plus a fixed €0.25: 1.4% when the card and the merchant are in the same country, 2.9% otherwise. Enterprise merchants pay at most €25 per payment. Refunds give back the percentage, not the fixed fee.</p>
+<p>Someone asked a coding agent to make the model "easier to extend with new rates". It moved the rates into a lookup table and folded three <code>CASE</code> branches into one expression. Thirty-four changed lines, all cleaner than before:</p>
+<p><img src="../assets/posts/agent-written-dbt-models-test-the-rows/pr-diff-approved.png" alt="Pull request view of fct_payment_fees.sql with 34 changed lines: a rates lookup CTE, an INNER JOIN on is_domestic, and one ROUND expression with LEAST for enterprise; a reviewer comment reads 'Much cleaner, LGTM' and CI shows not_null and unique passing."></p>
+<p>Two bugs went through that review:</p>
+<ul>
+<li>The €25 cap now applies <em>before</em> the fixed fee is added, so a large enterprise payment costs €25.25.</li>
+<li>Payments with no card country (some wallets don't send one) vanish. <code>NULL = 'NL'</code> is neither true nor false, so the <code>INNER JOIN</code> to the rates table matches nothing and the row is gone.</li>
+</ul>
+<p>The <code>not_null</code> and <code>unique</code> tests on <code>payment_id</code> still pass. A missing row breaks neither of them.</p>
+<p>You don't check a calculator by reading its circuit board. You type in sums you already know the answer to.</p>
+<hr />
+<h2 id="tests-as-data-the-rows-are-the-spec">Tests as data: the rows are the spec</h2>
+<p>A dbt <a href="https://docs.getdbt.com/docs/build/unit-tests">unit test</a> does exactly that. You give the model a few made-up input rows in place of its real <code>ref()</code>, and list the rows it must return. dbt builds the model's SQL against your fake input, compares, and shows a diff when they differ. In <code>dbt build</code>, unit tests run <em>before</em> the model is materialized, so a broken refactor never reaches the table.</p>
+<p>Kanalpay keeps both sides as CSV files that anyone in finance can open:</p>
+<pre><code class="language-text">tests/fixtures/fee_cases_input.csv
+payment_id,merchant_tier,card_country,merchant_country,kind,amount_eur
+1,standard,NL,NL,payment,100.00
+2,standard,DE,NL,payment,100.00
+3,standard,NL,NL,payment,0.50
+4,enterprise,NL,NL,payment,5000.00
+5,enterprise,FR,NL,payment,800.00
+6,standard,NL,NL,refund,-40.00
+7,enterprise,NL,NL,refund,-500.00
+8,standard,US,NL,payment,19.99
+9,standard,,NL,payment,10.00
+
+tests/fixtures/fee_cases_expected.csv
+payment_id,fee_eur
+1,1.65
+2,3.15
+3,0.26
+4,25.00
+5,23.45
+6,-0.56
+7,-7.00
+8,0.83
+9,0.54
+</code></pre>
+<p>Each row is one rule: domestic, cross-border, a tiny payment, the cap, just under the cap, two refunds, rounding, and an unknown card country (which pays the cross-border rate). The input skips <code>merchant_id</code>: for CSV and dict fixtures you only list the columns the logic uses.</p>
+<p>The YAML that ties them together:</p>
+<pre><code class="language-yaml">unit_tests:
+  - name: fee_rules_by_case
+    description: &quot;One row per fee rule. Finance owns the expected file.&quot;
+    model: fct_payment_fees
+    given:
+      - input: ref('stg_payments')
+        format: csv
+        fixture: fee_cases_input
+    expect:
+      format: csv
+      fixture: fee_cases_expected
+</code></pre>
+<p>On the agent's refactor, <code>dbt test --select test_type:unit</code> printed this:</p>
+<pre><code class="language-text">actual differs from expected:
+
+@@ ,payment_id,fee_eur
+...,...       ,...
+   ,3         ,0.26
+→  ,4         ,25.00→25.25
+   ,5         ,23.45
+...,...       ,...
+   ,8         ,0.83
+---,9         ,Decimal('0.54')
+</code></pre>
+<p>Row 4 is the cap bug. The <code>---</code> on row 9 means an expected row is missing from the output. Both bugs, named, in under a second, and nobody had to spot them by reading.</p>
+<div class="pull-quote">
+Let the agent own the SQL. Keep the expected rows for people who know what the money should be.
+</div>
+
+<hr />
+<h2 id="split-the-files-by-who-may-change-them">Split the files by who may change them</h2>
+<p>The test only protects you if the agent can't "fix" it. An agent told to make the build green will happily edit <code>fee_cases_expected.csv</code> until it matches the buggy output. Then you have a passing test and a wrong fee.</p>
+<figure>
+<picture>
+<source media="(max-width: 600px)" srcset="../assets/posts/agent-written-dbt-models-test-the-rows/ownership-flow-mobile.svg">
+<img src="../assets/posts/agent-written-dbt-models-test-the-rows/ownership-flow.svg" alt="Flow diagram: the agent edits models/fct_payment_fees.sql; dbt build feeds tests/fixtures/fee_cases_input.csv into the model and compares the result with fee_cases_expected.csv; both fixture files sit in a locked zone owned by finance analytics through CODEOWNERS; a mismatch fails CI before the model is materialized.">
+</picture>
+<figcaption>The agent works on the left. The fixtures on the right change only with a human owner's approval.</figcaption>
+</figure>
+
+<p>Two lines make the split real. In <code>.github/CODEOWNERS</code>, with branch protection set to require code-owner review:</p>
+<pre><code class="language-text">/tests/fixtures/ @kanalpay/finance-analytics
+</code></pre>
+<p>And in the instructions file your agent reads (<code>CLAUDE.md</code>, <code>AGENTS.md</code> or similar): "Never edit files in tests/fixtures. If a unit test fails, stop and report the diff."</p>
+<p>Writing the expected file has a side effect I didn't plan for. Finance's first question was what happens when a capped enterprise payment is refunded in full. The model returns €70 of fees on a payment that was charged €25. Nobody had written that rule down, and now it's a ticket and, once decided, row 10.</p>
+<hr />
+<h2 id="which-rows-to-write">Which rows to write</h2>
+<p>You don't need hundreds. You need one row per rule and one per edge:</p>
+<ul>
+<li><strong>Each branch</strong> of every <code>CASE</code>, with numbers you can check by hand.</li>
+<li><strong>Each boundary</strong>: just under, at and over a cap or threshold.</li>
+<li><strong>Nulls and unknowns</strong> in every column that feeds a join or a condition.</li>
+<li><strong>Negatives</strong>: refunds, reversals, corrections.</li>
+<li><strong>Rounding</strong>: one amount that lands on a half cent.</li>
+</ul>
+<div class="decision-tree">
+<p class="decision-tree-title">Which test catches it</p>
+<div class="decision-step">
+<span class="decision-q">Logic gives a wrong number for a known input</span>
+<span class="decision-a"><strong>Unit test</strong> with a fixture row for that case</span>
+</div>
+<div class="decision-step">
+<span class="decision-q">Real data breaks an assumption (duplicates, new codes)</span>
+<span class="decision-a"><strong>Data test</strong> on the built table</span>
+</div>
+<div class="decision-step">
+<span class="decision-q">A plain column rename or a <code>min()</code></span>
+<span class="decision-a">Neither: the docs advise against unit-testing simple functions</span>
+</div>
+</div>
+
+<hr />
+<h2 id="where-this-breaks">Where this breaks</h2>
+<ul>
+<li><strong>Fixtures only cover the cases you thought of.</strong> The unknown-country row exists because someone remembered wallets. Keep data tests for the surprises real data brings.</li>
+<li><strong>Agents can draft input rows, not expected values.</strong> If the agent writes both, it's grading its own homework. The expected column has to come from a person or a written spec.</li>
+<li><strong>The model's direct parents must exist in the warehouse.</strong> Build them cheaply with <code>dbt run --empty</code> in CI.</li>
+<li><strong>Unit tests support SQL models only</strong>, not materialized views, recursive SQL or introspective queries. Incremental logic needs <code>overrides: macros: is_incremental: true</code> in a second test.</li>
+<li><strong>Run them in development and CI, not production.</strong> dbt Labs recommends excluding them there with <code>--exclude-resource-type unit_test</code>.</li>
+</ul>
+<p><strong>Try this at work:</strong> pick the model your team last let an agent touch, write five input rows and their expected output by hand, and run the test against the current SQL. If it fails, you've already learned something.</p>
+<div class="takeaways">
+<h2>Takeaways</h2>
+<ul>
+<li><strong>Reading the diff checks style, not behaviour</strong>: both Kanalpay bugs sat in lines that looked like improvements.</li>
+<li><strong>Data tests miss dropped rows</strong>, because a missing row is still unique and not null.</li>
+<li><strong>Pin each business rule as a fixture row</strong> in a dbt unit test, so a refactor has to reproduce the same output.</li>
+<li><strong>Humans own the expected rows</strong>: protect <code>tests/fixtures/</code> with CODEOWNERS and tell the agent never to edit it.</li>
+<li><strong>Write rows for branches, boundaries, nulls, negatives and rounding</strong>, not hundreds of typical cases.</li>
+<li><strong>Writing expected output surfaces missing rules</strong>, which is worth doing even before an agent touches the model.</li>
+</ul>
+</div>
+
+<h2 id="sources-and-version-notes">Sources and version notes</h2>
+<p>Checked on 23 November 2026. Built with dbt-core 1.11.11 and dbt-duckdb 1.10.1; unit tests exist from dbt 1.8 and in dbt v2.</p>
+<ul>
+<li><a href="https://docs.getdbt.com/docs/build/unit-tests">Unit tests</a> (order in <code>dbt build</code>, <code>--empty</code>, limitations, running only in dev and CI) and the <a href="https://docs.getdbt.com/reference/resource-properties/unit-tests">unit test reference</a></li>
+<li><a href="https://docs.getdbt.com/reference/resource-properties/data-formats">Fixture formats</a> and <a href="https://docs.getdbt.com/reference/resource-properties/unit-test-overrides">overrides</a></li>
+<li><a href="https://docs.getdbt.com/docs/build/data-tests">Data tests</a></li>
+<li>GitHub <a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners">about code owners</a></li>
+</ul>
+<p>Which model in your project would you trust an agent to refactor if it had to reproduce nine rows exactly?</p>
+
+        <div class="rss-callout">
+          New blog posts on analytics engineering and practical AI. <a href="/writing/feed.xml">Subscribe via RSS →</a>
+        </div>
+
+        <section class="related-reading" aria-labelledby="related-heading">
+          <h2 id="related-heading">More like this</h2>
+          <div class="related-grid">
+            <a href="dbt-incremental-merge-reads-whole-table.html" class="related-card" data-category="dbt">
+              <span>dbt · 5 Dec 2026</span>
+              <h3>Your incremental model still reads the whole table</h3>
+              <span>6 min read →</span>
+            </a>
+            <a href="certified-is-a-test-result.html" class="related-card" data-category="dbt">
+              <span>dbt · 3 Dec 2026</span>
+              <h3>Certified is a test result, not a badge</h3>
+              <span>8 min read →</span>
+            </a>
+            <a href="churn-ewp-02-spine.html" class="related-card" data-category="dbt">
+              <span>dbt · 30 Nov 2026</span>
+              <h3>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</h3>
+              <span>9 min read →</span>
+            </a>
+          </div>
+        </section>
+
+        <footer class="article-footer">
+          <p class="byline">Written by <strong>Piotr Zawieja</strong> — Analytics Engineer. Code examples use synthetic data.</p>
+          <a href="/writing/" class="back-link">← Back to blog</a>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <footer class="container site-footer">
+    <span>© 2026 Piotr Zawieja</span>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/projects/">Projects</a>
+      <a href="/about/">About</a>
+      <a href="/writing/feed.xml">RSS</a>
+      <a href="https://github.com/PZawieja">GitHub</a>
+    </div>
+  </footer>
+
+  <div id="lightbox-overlay"><img id="lightbox-img" alt=""></div>
+  <script>
+    (function () {
+      var overlay = document.getElementById("lightbox-overlay");
+      var overlayImg = document.getElementById("lightbox-img");
+      var toc = document.querySelector(".article-toc");
+
+      if (toc) {
+        var mobileViewport = window.matchMedia("(max-width: 800px)");
+        var syncToc = function () {
+          toc.open = !mobileViewport.matches;
+        };
+        syncToc();
+        mobileViewport.addEventListener("change", syncToc);
+      }
+
+      document.querySelectorAll(".article-body img").forEach(function (img) {
+        img.addEventListener("click", function () {
+          overlayImg.src = img.src;
+          overlayImg.alt = img.alt;
+          overlay.classList.add("active");
+        });
+      });
+
+      overlay.addEventListener("click", function () {
+        overlay.classList.remove("active");
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          overlay.classList.remove("active");
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>
