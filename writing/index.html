@@ -38,25 +38,24 @@
 
   <main class="container">
     <header class="page-intro writing-intro">
-      <p class="eyebrow">Blog · <span id="total-count">46</span> posts</p>
+      <p class="eyebrow">Blog · <span id="total-count">47</span> posts</p>
       <h1>Good data work is worth explaining.</h1>
       <p>Practical posts on analytics engineering, semantic layers, and AI agents built with trust in mind.</p>
     </header>
 
     <section aria-label="Latest blog post">
-      <a class="featured-post" href="agent-written-dbt-models-test-the-rows.html" data-category="dbt" data-tags="dbt,AI">
+      <a class="featured-post" href="claude-code-logs-in-duckdb.html" data-category="AI" data-tags="AI">
         <div class="featured-copy">
           <div>
             <div class="featured-topline">
               <span class="latest-label">Latest post</span>
-              <span>8 Dec 2026</span>
+              <span>10 Dec 2026</span>
             </div>
             <div class="category-tags">
-              <span class="category-tag">dbt</span>
-              <span class="category-tag secondary">AI</span>
+              <span class="category-tag">AI</span>
             </div>
-            <h2>The agent rewrote your dbt model. Review the rows, not the SQL</h2>
-            <p class="featured-description">Line-by-line review misses the bugs coding agents make. Pin each business rule as rows in a dbt unit test, and let humans own the expected output.</p>
+            <h2>Your AI coding bill is a dataset. Query it.</h2>
+            <p class="featured-description">Load Claude Code's local session logs into DuckDB, avoid the double-counting trap, and see which habits drive your token spend.</p>
           </div>
           <div class="featured-meta">
             <span>7 min read</span>
@@ -64,7 +63,7 @@
           </div>
         </div>
         <figure class="featured-art">
-          <img src="/assets/posts/agent-written-dbt-models-test-the-rows/pr-diff-approved.png" alt="Pull request view of fct_payment_fees.sql with 34 changed lines: a rates lookup CTE, an INNER JOIN on is_domestic, and one ROUND expression with LEAST for enterprise; a reviewer comment reads 'Much cleaner, LGTM' and CI shows not_null and unique passing.">
+          <img src="/assets/posts/claude-code-logs-in-duckdb/context-reread.svg" alt="Stacked bars for five consecutive calls in one session. Each bar holds a growing cached prefix read again, a small new cache write and a thin output slice; by call five the reread prefix is most of the bar.">
           <figcaption class="featured-caption"></figcaption>
         </figure>
       </a>
@@ -76,6 +75,16 @@
         <span>Newest 6 after the latest</span>
       </div>
       <div class="recent-grid">
+        <a class="recent-card" href="agent-written-dbt-models-test-the-rows.html" data-category="dbt">
+          <figure class="recent-art">
+            <img src="/assets/posts/agent-written-dbt-models-test-the-rows/pr-diff-approved.png" alt="Pull request view of fct_payment_fees.sql with 34 changed lines: a rates lookup CTE, an INNER JOIN on is_domestic, and one ROUND expression with LEAST for enterprise; a reviewer comment reads 'Much cleaner, LGTM' and CI shows not_null and unique passing." loading="lazy">
+          </figure>
+          <div class="recent-body">
+            <p class="recent-meta"><span class="recent-tag">dbt · AI</span><span>8 Dec</span></p>
+            <h3>The agent rewrote your dbt model. Review the rows, not the SQL</h3>
+            <p class="recent-read">7 min read</p>
+          </div>
+        </a>
         <a class="recent-card" href="dbt-incremental-merge-reads-whole-table.html" data-category="dbt">
           <figure class="recent-art">
             <img src="/assets/posts/dbt-incremental-merge-reads-whole-table/cover.jpg" alt="Miniature diorama of an e-bike depot on a concrete slab in a hazy brick warehouse. Long rows of grey e-bikes stand in racks; one rack of gold-tinted bikes sits under a gold pendant lamp, where a mechanic crouches checking a bike with a tablet, while a colleague with a clipboard stands at the end of the grey rows." loading="lazy">
@@ -123,16 +132,6 @@
           <div class="recent-body">
             <p class="recent-meta"><span class="recent-tag">AI · dbt</span><span>27 Nov</span></p>
             <h3>Claude followed my CLAUDE.md 10 times out of 10. Then I asked nicely.</h3>
-            <p class="recent-read">8 min read</p>
-          </div>
-        </a>
-        <a class="recent-card" href="planted-faults-data-monitoring.html" data-category="data-quality">
-          <figure class="recent-art">
-            <img src="/assets/posts/planted-faults-data-monitoring/cover.jpg" alt="Isometric illustration of two floating platforms joined by a dotted line. On the left, a person slips a single glowing gold envelope into a tall stack of identical grey envelopes on a sorting table. On the right, a second person at a desk with a parcel scale, a checklist on a clipboard and a desk lamp holds up the same gold envelope under the lamp." loading="lazy">
-          </figure>
-          <div class="recent-body">
-            <p class="recent-meta"><span class="recent-tag">Data quality · AI</span><span>26 Nov</span></p>
-            <h3>My first monitors missed 3 of the 12 critical faults I planted</h3>
             <p class="recent-read">8 min read</p>
           </div>
         </a>
@@ -208,6 +207,15 @@
       <p class="archive-summary" id="archive-summary" aria-live="polite"></p>
       <div class="archive-list" id="archive-list">
         <h3 class="archive-month" data-month="December 2026">December 2026</h3>
+        <a class="archive-row" href="agent-written-dbt-models-test-the-rows.html" data-category="dbt" data-tags="dbt,AI" data-month="December 2026" data-in-recent>
+          <span class="archive-date">8 Dec</span>
+          <span class="archive-tag">dbt</span>
+          <span class="archive-text">
+            <strong>The agent rewrote your dbt model. Review the rows, not the SQL</strong>
+            <span>Line-by-line review misses the bugs coding agents make. Pin each business rule as rows in a dbt unit test, and let humans own the expected output.</span>
+          </span>
+          <span class="archive-time">7 min</span>
+        </a>
         <a class="archive-row" href="dbt-incremental-merge-reads-whole-table.html" data-category="dbt" data-tags="dbt,Snowflake" data-month="December 2026" data-in-recent>
           <span class="archive-date">5 Dec</span>
           <span class="archive-tag">dbt</span>
@@ -254,7 +262,7 @@
           </span>
           <span class="archive-time">8 min</span>
         </a>
-        <a class="archive-row" href="planted-faults-data-monitoring.html" data-category="data-quality" data-tags="data-quality,AI" data-month="November 2026" data-in-recent>
+        <a class="archive-row" href="planted-faults-data-monitoring.html" data-category="data-quality" data-tags="data-quality,AI" data-month="November 2026">
           <span class="archive-date">26 Nov</span>
           <span class="archive-tag">Data quality</span>
           <span class="archive-text">
@@ -620,7 +628,7 @@
     </section>
 
     <footer class="site-footer">
-      <span>© 2026 Piotr Zawieja · 46 posts</span>
+      <span>© 2026 Piotr Zawieja · 47 posts</span>
       <div class="footer-links">
         <a href="/">Home</a>
         <a href="/projects/">Projects</a>

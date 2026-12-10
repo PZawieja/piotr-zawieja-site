@@ -46,20 +46,25 @@
       <!-- WRITING_START -->
       <div class="home-section-head">
         <h2 id="home-latest-title">Latest writing</h2>
-        <a href="/writing/">All 46 posts →</a>
+        <a href="/writing/">All 47 posts →</a>
       </div>
-      <div class="home-read" data-category="dbt">
-        <a class="home-lead" href="/writing/agent-written-dbt-models-test-the-rows.html" data-category="dbt">
+      <div class="home-read" data-category="AI">
+        <a class="home-lead" href="/writing/claude-code-logs-in-duckdb.html" data-category="AI">
           <p class="home-kicker">Newest post</p>
           <figure class="home-lead-art">
-            <img src="/assets/posts/agent-written-dbt-models-test-the-rows/pr-diff-approved.png" alt="Pull request view of fct_payment_fees.sql with 34 changed lines: a rates lookup CTE, an INNER JOIN on is_domestic, and one ROUND expression with LEAST for enterprise; a reviewer comment reads &#x27;Much cleaner, LGTM&#x27; and CI shows not_null and unique passing.">
+            <img src="/assets/posts/claude-code-logs-in-duckdb/context-reread.svg" alt="Stacked bars for five consecutive calls in one session. Each bar holds a growing cached prefix read again, a small new cache write and a thin output slice; by call five the reread prefix is most of the bar.">
           </figure>
-          <h3>The agent rewrote your dbt model. Review the rows, not the SQL</h3>
-          <p class="home-lead-copy">Line-by-line review misses the bugs coding agents make. Pin each business rule as rows in a dbt unit test, and let humans own the expected output.</p>
-          <div class="home-meta"><span>8 Dec 2026</span><span class="home-meta-tag">dbt</span><span>7 min read</span></div>
+          <h3>Your AI coding bill is a dataset. Query it.</h3>
+          <p class="home-lead-copy">Load Claude Code&#x27;s local session logs into DuckDB, avoid the double-counting trap, and see which habits drive your token spend.</p>
+          <div class="home-meta"><span>10 Dec 2026</span><span class="home-meta-tag">AI</span><span>7 min read</span></div>
         </a>
         <div class="home-recent">
           <ul>
+            <li><a class="home-recent-item" href="/writing/agent-written-dbt-models-test-the-rows.html" data-category="dbt">
+              <p class="home-kicker">dbt · AI</p>
+              <h3>The agent rewrote your dbt model. Review the rows, not the SQL</h3>
+              <div class="home-meta"><span>8 Dec</span><span>7 min</span></div>
+            </a></li>
             <li><a class="home-recent-item" href="/writing/dbt-incremental-merge-reads-whole-table.html" data-category="dbt">
               <p class="home-kicker">dbt · Snowflake</p>
               <h3>Your incremental model still reads the whole table</h3>
@@ -74,11 +79,6 @@
               <p class="home-kicker">AI · Data quality</p>
               <h3>Your analytics agent should query as the person asking</h3>
               <div class="home-meta"><span>1 Dec</span><span>8 min</span></div>
-            </a></li>
-            <li><a class="home-recent-item" href="/writing/churn-ewp-02-spine.html" data-category="dbt">
-              <p class="home-kicker">dbt</p>
-              <h3>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</h3>
-              <div class="home-meta"><span>30 Nov</span><span>9 min</span></div>
             </a></li>
           </ul>
           <a class="home-recent-all" href="/writing/">Browse by topic: AI · dbt · Snowflake · Data quality →</a>
