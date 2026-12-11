@@ -681,7 +681,7 @@ WHERE loaded_at &gt;= DATEADD('day', -90, CURRENT_DATE)
 
 <h3 id="on-a-shuffled-table-it-saves-nothing">On a shuffled table, it saves nothing</h3>
 <p>I built the same 100M table with rows in random order and reran the merge. With or without the predicate, it read all 100,000,000 rows.</p>
-<p>If every shelf holds books from every year, every shelf label says "2024 to 2026", and the librarian checks them all. Tables built by daily appends are usually in date order by accident. Tables full-refreshed from an unordered source often aren't. Part 2 is about fixing that.</p>
+<p>If every shelf holds books from every year, every shelf label says "2024 to 2026", and the librarian checks them all. Tables built by daily appends are usually in date order by accident. Tables full-refreshed from an unordered source often aren't. <a href="dbt-incremental-predicate-needs-sorted-table.html">Part 2</a> is about fixing that.</p>
 <div class="decision-tree">
 <p class="decision-tree-title">Should this model get incremental_predicates?</p>
 <div class="decision-step">
@@ -694,7 +694,7 @@ WHERE loaded_at &gt;= DATEADD('day', -90, CURRENT_DATE)
 </div>
 <div class="decision-step">
 <span class="decision-q">Partitions scanned barely moved after adding it</span>
-<span class="decision-a">The table isn't ordered by that column. See part 2.</span>
+<span class="decision-a">The table isn't ordered by that column. See <a href="dbt-incremental-predicate-needs-sorted-table.html">part 2</a>.</span>
 </div>
 </div>
 
@@ -726,6 +726,11 @@ WHERE loaded_at &gt;= DATEADD('day', -90, CURRENT_DATE)
         <section class="related-reading" aria-labelledby="related-heading">
           <h2 id="related-heading">More like this</h2>
           <div class="related-grid">
+            <a href="dbt-incremental-predicate-needs-sorted-table.html" class="related-card" data-category="dbt">
+              <span>dbt · 11 Dec 2026</span>
+              <h3>One SELECT DISTINCT switched off my incremental predicate</h3>
+              <span>6 min read →</span>
+            </a>
             <a href="agent-written-dbt-models-test-the-rows.html" class="related-card" data-category="dbt">
               <span>dbt · 8 Dec 2026</span>
               <h3>The agent rewrote your dbt model. Review the rows, not the SQL</h3>
@@ -735,11 +740,6 @@ WHERE loaded_at &gt;= DATEADD('day', -90, CURRENT_DATE)
               <span>dbt · 3 Dec 2026</span>
               <h3>Certified is a test result, not a badge</h3>
               <span>8 min read →</span>
-            </a>
-            <a href="churn-ewp-02-spine.html" class="related-card" data-category="dbt">
-              <span>dbt · 30 Nov 2026</span>
-              <h3>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</h3>
-              <span>9 min read →</span>
             </a>
           </div>
         </section>

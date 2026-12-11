@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One SELECT DISTINCT switched off my incremental predicate — Piotr Zawieja</title>
+<meta name="description" content="A predicate only skips data the table keeps in order. A DISTINCT rebuild scrambled mine: 1.08M rows read became 100M. How to spot it and fix it.">
+<meta property="og:title" content="One SELECT DISTINCT switched off my incremental predicate">
+<meta property="og:description" content="A predicate only skips data the table keeps in order. A DISTINCT rebuild scrambled mine: 1.08M rows read became 100M. How to spot it and fix it.">
+<meta property="og:url" content="https://goldlayer.dev/writing/dbt-incremental-predicate-needs-sorted-table.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://goldlayer.dev/assets/posts/dbt-incremental-predicate-needs-sorted-table/block-ranges.svg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="Piotr Zawieja — Blog" href="https://goldlayer.dev/writing/feed.xml">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0d0d0f;
+    --surface: #141417;
+    --border:  #232328;
+    --accent:  #e8d5b0;
+    --accent2: #c8a96e;
+    --text:    #d4d0c8;
+    --muted:   #7a7870;
+    --dim:     #4a4844;
+    --white:   #f0ece4;
+    --mono:    'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    --sans:    'Inter', system-ui, -apple-system, sans-serif;
+    --serif:   'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --max:     680px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Nav ──────────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(13,13,15,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  nav .inner {
+    max-width: 860px; margin: 0 auto; padding: 0 1.5rem;
+    height: 52px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .nav-brand { display: flex; align-items: center; gap: 0.55rem; font-family: var(--mono); font-size: 0.8rem; color: var(--accent2); }
+  .nav-brand a { display: flex; align-items: center; gap: 0.55rem; color: inherit; text-decoration: none; }
+  .nav-logo { width: 22px; height: 22px; flex-shrink: 0; }
+  .nav-back { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+  .nav-back:hover { color: var(--accent); }
+
+  /* ─── Article layout ───────────────────────────────────────── */
+  .article-wrap { max-width: var(--max); margin: 0 auto; padding: 6rem 1.5rem 5rem; }
+
+  /* ─── Header ───────────────────────────────────────────────── */
+  .article-meta { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+  .meta-tag {
+    font-family: var(--mono); font-size: 0.68rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); background: rgba(200,169,110,0.08);
+    border: 1px solid rgba(200,169,110,0.2);
+    padding: 0.2rem 0.6rem; border-radius: 3px;
+  }
+
+  .meta-date { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); }
+
+  .article-title {
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    line-height: 1.15; letter-spacing: -0.02em;
+    color: var(--white); margin-bottom: 1.5rem;
+  }
+
+  .article-lede {
+    font-size: 1.05rem; color: var(--muted);
+    line-height: 1.7; margin-bottom: 2rem;
+    padding-bottom: 2rem; border-bottom: 1px solid var(--border);
+  }
+
+  /* ─── Body ─────────────────────────────────────────────────── */
+  .article-body { font-size: 1rem; line-height: 1.8; }
+
+  .article-body p { margin-bottom: 1.3rem; color: var(--text); }
+
+  .article-body h2 {
+    font-family: var(--serif); font-size: 1.45rem; font-weight: 700;
+    color: var(--white); letter-spacing: -0.02em;
+    margin: 2.5rem 0 1rem;
+  }
+
+  .article-body h3 {
+    font-family: var(--sans); font-size: 1rem; font-weight: 600;
+    color: var(--white); margin: 2rem 0 0.75rem;
+  }
+
+  .article-body strong { color: var(--white); font-weight: 600; }
+
+  .article-body a { color: var(--accent); text-decoration: underline; text-decoration-color: rgba(232,213,176,0.3); }
+  .article-body a:hover { color: var(--white); }
+
+  .article-body hr {
+    border: none; border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* ─── Screenshots ──────────────────────────────────────────── */
+  .article-body img {
+    max-width: 100%; display: block;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 1.75rem 0;
+    cursor: zoom-in;
+  }
+
+  .article-body figure { margin: 1.75rem 0; }
+  .article-body figure img { margin: 0 0 0.6rem; }
+  .article-body figcaption {
+    font-size: 0.78rem; color: var(--dim); text-align: center;
+  }
+
+  #lightbox-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(13,13,15,0.94);
+    display: none; align-items: center; justify-content: center;
+    padding: 3rem 1.5rem; cursor: zoom-out;
+  }
+  #lightbox-overlay.active { display: flex; }
+  #lightbox-overlay img {
+    max-width: 100%; max-height: 100%;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 0;
+  }
+
+  /* ─── Code ─────────────────────────────────────────────────── */
+  .article-body code {
+    font-family: var(--mono); font-size: 0.85em;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--accent); border-radius: 3px;
+    padding: 0.1em 0.4em;
+  }
+
+  .article-body pre {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0; overflow-x: auto;
+  }
+
+  .article-body pre code {
+    background: none; border: none; padding: 0;
+    color: var(--text); font-size: 0.82rem; line-height: 1.6;
+  }
+
+  .article-body pre .comment { color: var(--dim); }
+  .article-body pre .keyword { color: var(--accent2); }
+  .article-body pre .string  { color: var(--accent); }
+  .article-body pre .tag     { color: var(--muted); }
+
+  /* ─── Lists ────────────────────────────────────────────────── */
+  .article-body ul {
+    list-style: none; margin: 1rem 0 1.3rem; padding: 0;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+
+  .article-body ul li { padding-left: 1.25rem; position: relative; }
+  .article-body ul li::before {
+    content: '—'; position: absolute; left: 0;
+    color: var(--accent2); font-family: var(--mono); font-size: 0.8em;
+  }
+
+  /* ─── Comparison grids (tradeoff-grid / strategy-grid) ────── */
+  .tradeoff-grid, .strategy-grid {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .tradeoff-row, .strategy-row {
+    display: grid;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .tradeoff-row { grid-template-columns: repeat(4, 1fr); }
+  .strategy-row { grid-template-columns: repeat(3, 1fr); }
+
+  .tradeoff-row:last-child, .strategy-row:last-child { border-bottom: none; }
+
+  .tradeoff-row.header, .strategy-row.header {
+    background: var(--surface);
+  }
+
+  .tradeoff-row.header .tradeoff-cell,
+  .strategy-row.header .strategy-cell {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  .tradeoff-cell, .strategy-cell {
+    padding: 0.7rem 0.9rem;
+    border-right: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .tradeoff-cell:last-child, .strategy-cell:last-child { border-right: none; }
+
+  /* ─── Timestamp definition block (ts-block) ────────────────── */
+  .ts-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .ts-row {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .ts-row:last-child { border-bottom: none; }
+
+  .ts-label {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent2);
+    padding: 0.75rem 1rem;
+    border-right: 1px solid var(--border);
+    background: rgba(200,169,110,0.04);
+  }
+
+  .ts-desc {
+    padding: 0.75rem 1rem;
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ─── doc-table / generic article tables ───────────────────── */
+  .article-body table, .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .article-body th, .doc-table th {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 0.6rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .article-body td, .doc-table td {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* ─── Post brief (2-3 bullets right after the opening hook) ─ */
+  .post-brief {
+    border-left: 2px solid var(--accent2);
+    padding: 0.15rem 0 0.15rem 1.25rem;
+    margin: 1.5rem 0 2.25rem;
+  }
+
+  .post-brief ul { margin: 0 !important; padding-left: 0 !important; gap: 0.45rem !important; }
+
+  .post-brief ul li {
+    color: var(--white); font-size: 1.02rem; line-height: 1.5;
+    padding-left: 1.1rem !important;
+  }
+
+  .post-brief ul li::before { content: '›' !important; font-size: 1em !important; }
+
+  /* ─── Takeaways ────────────────────────────────────────────── */
+  .takeaways {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px; padding: 1.5rem 1.5rem 1.5rem 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .takeaways h2 {
+    font-size: 0.75rem !important; font-family: var(--mono) !important;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2) !important; margin: 0 0 1rem !important;
+  }
+
+  .takeaways ul { margin: 0 !important; }
+
+  .takeaways ul li { color: var(--text); font-size: 0.92rem; }
+
+  /* ─── Decision tree (quick "if X, do Y" reference) ─────────── */
+  .decision-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px;
+    margin: 2rem 0;
+    overflow: hidden;
+  }
+
+  .decision-tree-title {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 1.1rem 1.25rem 0.6rem;
+  }
+
+  .decision-step {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 0.5rem 0.9rem;
+    padding: 0.7rem 1.25rem;
+    border-top: 1px solid var(--border);
+    align-items: baseline;
+  }
+
+  .decision-step:first-of-type { border-top: none; }
+
+  .decision-q {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--white);
+    line-height: 1.5;
+  }
+
+  .decision-a { font-size: 0.9rem; color: var(--text); line-height: 1.55; }
+  .decision-a strong { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .decision-step { grid-template-columns: 1fr; gap: 0.25rem; }
+  }
+
+  /* ─── Related articles ─────────────────────────────────────── */
+  .related-section {
+    margin-top: 3rem; padding-top: 2.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .related-label {
+    font-family: var(--mono); font-size: 0.7rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 1rem;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .related-card {
+    display: block; padding: 1rem 1.1rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; text-decoration: none;
+    transition: border-color 0.15s;
+  }
+
+  .related-card:hover { border-color: var(--accent2); }
+  .related-card:hover .related-title { color: var(--accent); }
+
+  .related-tag {
+    font-family: var(--mono); font-size: 0.62rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 0.4rem; display: block;
+  }
+
+  .related-title {
+    font-size: 0.88rem; font-weight: 600;
+    color: var(--white); line-height: 1.35;
+    transition: color 0.15s; margin-bottom: 0.3rem;
+  }
+
+  .related-date {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--dim);
+  }
+
+  /* ─── RSS nudge ────────────────────────────────────────────── */
+  .rss-nudge {
+    margin-top: 2rem; padding: 1rem 1.25rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 0.85rem; color: var(--muted);
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+
+  .rss-nudge a { color: var(--accent2); text-decoration: none; font-family: var(--mono); font-size: 0.78rem; }
+  .rss-nudge a:hover { color: var(--accent); }
+
+  /* ─── Pull quote ───────────────────────────────────────────── */
+  .pull-quote {
+    border-left: 3px solid var(--accent2);
+    padding: 0.9rem 1.5rem;
+    margin: 2rem 0;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    color: var(--white);
+    line-height: 1.55;
+    font-style: italic;
+  }
+
+  /* ─── Callout boxes ────────────────────────────────────────── */
+  .callout {
+    border-radius: 6px;
+    padding: 1.1rem 1.4rem;
+    margin: 1.75rem 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    border: 1px solid var(--border);
+  }
+
+  .callout-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .callout p { margin-bottom: 0; color: var(--text); }
+
+  .callout-tip    { background: rgba(109,184,122,0.06); border-color: rgba(109,184,122,0.3); }
+  .callout-tip    .callout-label { color: #6db87a; }
+
+  .callout-warn   { background: rgba(200,169,110,0.06); border-color: rgba(200,169,110,0.3); }
+  .callout-warn   .callout-label { color: var(--accent2); }
+
+  .callout-info   { background: rgba(142,207,240,0.06); border-color: rgba(142,207,240,0.3); }
+  .callout-info   .callout-label { color: #8ecff0; }
+
+  /* ─── Byline ───────────────────────────────────────────────── */
+  .article-footer {
+    margin-top: 3rem; padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+
+  .byline { font-size: 0.85rem; color: var(--muted); }
+  .byline strong { color: var(--white); }
+
+  .back-link {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); text-decoration: none;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--accent); }
+
+  /* ─── Nav links ────────────────────────────────────────────── */
+  .nav-links {
+    display: flex; gap: 1.5rem; list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); letter-spacing: 0.06em;
+    text-transform: lowercase; text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ─── Mobile ───────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .article-wrap { padding: 5rem 1.25rem 4rem; }
+    .article-body pre { padding: 1rem; margin: 1.25rem 0; border-radius: 4px; }
+    .tradeoff-row { grid-template-columns: 1fr 1fr; }
+    .tradeoff-row.header .tradeoff-cell:nth-child(n+3),
+    .tradeoff-row .tradeoff-cell:nth-child(n+3) { display: none; }
+    .strategy-row { grid-template-columns: 1fr 1fr; }
+    .strategy-row.header .strategy-cell:last-child,
+    .strategy-row .strategy-cell:last-child { display: none; }
+    .ts-row { grid-template-columns: 1fr; }
+    .ts-label { border-right: none; border-bottom: 1px solid var(--border); }
+    .article-body table, .doc-table { display: block; overflow-x: auto; }
+    .nav-links { gap: 1rem; }
+    .nav-links a { font-size: 0.72rem; }
+    .related-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site-fern.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Piotr Zawieja home">
+        <span class="brand-mark">PZ</span>
+        <span>Piotr Zawieja</span>
+      </a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="/writing/" aria-current="page">Blog</a>
+        <a href="/projects/">Projects</a>
+        <a href="/about/">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="container article-layout" data-category="dbt">
+      <header class="article-header">
+        <a class="article-back" href="/writing/">← Back to blog</a>
+        <div class="article-meta">
+          <span class="category-tag">dbt</span>
+          <span class="category-tag secondary">Snowflake</span>
+          <span>11 Dec 2026 · 6 min read</span>
+        </div>
+        <h1 class="article-title">One SELECT DISTINCT switched off my incremental predicate</h1>
+        <p class="article-deck">A predicate only skips data the table keeps in order. A DISTINCT rebuild scrambled mine: 1.08M rows read became 100M. How to spot it and fix it.</p>
+      </header>
+
+      <details class="article-toc" open>
+        <summary>On this page</summary>
+        <div class="toc">
+<ul>
+<li><a href="#why-a-filter-needs-sorted-data">Why a filter needs sorted data</a></li>
+<li><a href="#the-edit-that-scrambled-the-order">The edit that scrambled the order</a></li>
+<li><a href="#put-the-order-back">Put the order back</a><ul>
+<li><a href="#other-warehouses">Other warehouses</a></li>
+</ul>
+</li>
+<li><a href="#sources-and-version-notes">Sources and version notes</a></li>
+</ul>
+</div>
+
+      </details>
+
+      <div class="article-body">
+        <p>Adding <code>DISTINCT</code> to a dbt model feels like the safest edit you can make. On my 100-million-row test table, it made the merge go from reading 1.08 million rows to reading all 100 million. The incremental predicate hadn't changed, and every run still passed.</p>
+<p>A filter on a date column saves nothing by itself. It only works when the table is physically stored in date order. That order is a side effect of how the table was built, and you can lose it without noticing.</p>
+<div class="post-brief">
+<ul>
+<li>Pruning needs the table's physical order to match your filter.</li>
+<li>That order comes from the build SQL, and one edit can scramble it.</li>
+<li>Runs keep passing, so a scrambled table goes unnoticed while the bill grows.</li>
+</ul>
+</div>
+
+<div class="callout callout-info">
+<span class="callout-label">series</span>
+<p><strong>The incremental bill, part 2 of 4.</strong> <a href="dbt-incremental-merge-reads-whole-table.html">Part 1</a> added <code>incremental_predicates</code> to a merge. Next: picking a strategy. Nordwind Rides is the same fictional Hamburg e-bike rental, and the numbers come from dbt-duckdb builds I ran.</p>
+</div>
+
+<hr />
+<h2 id="why-a-filter-needs-sorted-data">Why a filter needs sorted data</h2>
+<p>Go back to part 1's librarian. Each shelf has a label: "rides from 3 to 11 March". To find this week's returns she reads the labels and walks only to shelves whose range reaches this week. The labels tell her which shelves to skip.</p>
+<p>Warehouses do exactly that. Snowflake stores a table in micro-partitions and records the min and max of every column for each one. DuckDB keeps the same statistics per row group, and Databricks keeps them per file. A filter like <code>ride_date &gt;= CURRENT_DATE - 7</code> skips every block whose max date falls before the cutoff. That skipping is called pruning.</p>
+<p>The catch is in the label. A shelf holding rides from every month of two years is labelled "two years ago to today", so she has to walk to it. Same filter, very different walk.</p>
+<figure>
+<picture>
+<source media="(max-width: 600px)" srcset="../assets/posts/dbt-incremental-predicate-needs-sorted-table/block-ranges-mobile.svg">
+<img src="../assets/posts/dbt-incremental-predicate-needs-sorted-table/block-ranges.svg" alt="Twelve blocks drawn as date-range bars. Date-ordered, the bars form a staircase and one reaches the seven-day cutoff. After DISTINCT, all twelve span two years and cross it.">
+</picture>
+<figcaption>Pruning reads only each block's min and max. Sorted blocks have short ranges, so the warehouse can skip most of them. In scrambled blocks every range covers almost two years, so nothing can be skipped.</figcaption>
+</figure>
+
+<hr />
+<h2 id="the-edit-that-scrambled-the-order">The edit that scrambled the order</h2>
+<p>Nordwind's raw feed sometimes sends the same ride twice when the app retries an upload. Someone fixed the duplicates the quick way:</p>
+<pre><code class="language-sql">WITH rides AS (
+    SELECT DISTINCT
+        event_id
+        , ride_date
+        , rider_id
+        , amount_eur
+        , loaded_at
+    FROM {{ source('raw', 'rides') }}
+    {% if is_incremental() %}
+    WHERE loaded_at &gt; (SELECT MAX(loaded_at) FROM {{ this }})
+    {% endif %}
+)
+
+SELECT * FROM rides
+</code></pre>
+<p>I built the 100M-row table both ways from the same date-ordered source, then ran part 1's merge: one new day plus 2,000 corrections, with the 7-day predicate. For each build I read DuckDB's per-row-group statistics and counted target rows read with its profiler:</p>
+<table>
+<thead>
+<tr>
+<th>Build</th>
+<th>Row groups reaching last 7 days</th>
+<th>Avg date span per row group</th>
+<th>Rows read by the merge</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plain <code>SELECT</code></td>
+<td>9 of 814</td>
+<td>0.9 days</td>
+<td>1,081,600</td>
+</tr>
+<tr>
+<td><code>SELECT DISTINCT</code></td>
+<td>816 of 816</td>
+<td>727 days</td>
+<td>100,000,000</td>
+</tr>
+<tr>
+<td><code>DISTINCT</code> + <code>ORDER BY ride_date</code></td>
+<td>9 of 814</td>
+<td>0.9 days</td>
+<td>1,081,600</td>
+</tr>
+</tbody>
+</table>
+<p>Nothing failed. The model built, the merge succeeded, the row counts matched. Only the rows read changed.</p>
+<p>Why does <code>DISTINCT</code> do this? It's a hash aggregation: each row is assigned to a bucket by a hash of its values, and the output comes out bucket by bucket. A hash of an MD5 key has nothing to do with dates, so every output block gets rides from the whole two years. A <code>GROUP BY event_id</code> dedupe did the same in my tests. A <code>QUALIFY ROW_NUMBER()</code> dedupe and the joins I tried kept the order, but only because DuckDB tries to preserve insertion order. Snowflake promises no row order without an <code>ORDER BY</code>, so don't count on any of them.</p>
+<div class="pull-quote">
+The predicate decides what the warehouse may skip. The table's physical order decides what it can actually skip.
+</div>
+
+<hr />
+<h2 id="put-the-order-back">Put the order back</h2>
+<p>The fix is to sort when the table is written. In dbt-duckdb, or any adapter without a clustering config, sort on the full build:</p>
+<pre><code class="language-sql">SELECT * FROM rides
+{% if not is_incremental() %}
+ORDER BY ride_date
+{% endif %}
+</code></pre>
+<p>Incremental runs don't need it. Each batch is a few recent days, so the new blocks have narrow ranges anyway. On my laptop the sorted 100M rebuild took 64 seconds against 29 unsorted. You pay that once per full refresh, against a full scan on every run.</p>
+<p>On Snowflake, use the config instead:</p>
+<pre><code class="language-sql">{{ config(
+    materialized='incremental',
+    unique_key='event_id',
+    cluster_by=['ride_date'],
+    incremental_predicates=[
+        &quot;DBT_INTERNAL_DEST.ride_date &gt;= DATEADD(day, -7, CURRENT_DATE)&quot;
+    ]
+) }}
+</code></pre>
+<p>I read the dbt-snowflake source for this. When dbt creates the table, <code>cluster_by</code> wraps your SQL in <code>SELECT * FROM (...) ORDER BY (ride_date)</code> and then runs <code>ALTER TABLE ... CLUSTER BY (ride_date)</code>. That sets a clustering key, so Snowflake's Automatic Clustering keeps the order as merges arrive, and it consumes credits to do so. Because dbt applies it at creation, an existing model picks it up on its next <code>--full-refresh</code>. The <a href="snowflake-clustering-keys-guide.html">clustering keys post</a> covers when that ongoing cost pays off. If corrections only touch the last few days, a sorted full refresh may be all you need.</p>
+<p>To check a table, ask Snowflake how well its blocks follow the column:</p>
+<pre><code class="language-sql">SELECT SYSTEM$CLUSTERING_INFORMATION('analytics.fct_rides', '(ride_date)');
+</code></pre>
+<p>An <code>average_depth</code> near 1 means each date sits in very few micro-partitions. A high value is the shelf-of-everything problem. Then confirm in the merge's Query Profile that <strong>Partitions scanned</strong> dropped well below <strong>Partitions total</strong>.</p>
+<h3 id="other-warehouses">Other warehouses</h3>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>What lets it skip data</th>
+<th>dbt config</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Snowflake</td>
+<td>Min/max per micro-partition, which follows the order rows were written in</td>
+<td><code>cluster_by</code></td>
+</tr>
+<tr>
+<td>BigQuery</td>
+<td>Partitions, which are physically separate whatever the build SQL does</td>
+<td><code>partition_by</code>, <code>require_partition_filter</code></td>
+</tr>
+<tr>
+<td>Databricks</td>
+<td>Min/max per file</td>
+<td><code>liquid_clustered_by</code> or <code>auto_liquid_cluster</code></td>
+</tr>
+</tbody>
+</table>
+<p>BigQuery partitions are the exception: a <code>DISTINCT</code> can't mix rows from different partitions. It still prunes only when the filter on the partition column is a constant. Its docs show that a subquery on table values doesn't limit the partitions scanned.</p>
+<hr />
+<div class="takeaways">
+<h2>Takeaways</h2>
+<ul>
+<li><strong>A predicate only skips data the table keeps in order</strong> — pruning reads each block's min and max, never the filter's intent.</li>
+<li><strong>Order is a side effect of the build SQL</strong> — a <code>DISTINCT</code> rebuild took the merge from 1,081,600 rows read to all 100,000,000.</li>
+<li><strong>Sort on the full build</strong> — <code>ORDER BY</code> when not incremental, or <code>cluster_by</code> on Snowflake, which also sets a clustering key that costs credits.</li>
+<li><strong>Check it, because no run will fail</strong> — <code>SYSTEM$CLUSTERING_INFORMATION</code> and Partitions scanned show what success messages never will.</li>
+</ul>
+</div>
+
+<h2 id="sources-and-version-notes">Sources and version notes</h2>
+<p>Checked on 3 December 2026. Demo: dbt-core 1.11.11, dbt-duckdb 1.10.1, DuckDB 1.5.3; the same synthetic two-year ride table as part 1, built from a date-ordered source.</p>
+<ul>
+<li>dbt-adapters, <a href="https://github.com/dbt-labs/dbt-adapters/blob/main/dbt-snowflake/src/dbt/include/snowflake/macros/relations/table/create.sql">dbt-snowflake create table macro</a>: <code>ORDER BY</code> and <code>ALTER TABLE ... CLUSTER BY</code> from <code>cluster_by</code>.</li>
+<li>Snowflake docs, <a href="https://docs.snowflake.com/en/user-guide/tables-clustering-keys">clustering keys</a> and <a href="https://docs.snowflake.com/en/sql-reference/functions/system_clustering_information">SYSTEM$CLUSTERING_INFORMATION</a>: automatic maintenance, credit cost, DML reducing clustering, <code>average_depth</code>.</li>
+<li>dbt docs, <a href="https://docs.getdbt.com/reference/resource-configs/bigquery-configs">BigQuery configs</a> and <a href="https://docs.getdbt.com/reference/resource-configs/databricks-configs">Databricks configs</a>: <code>partition_by</code>, <code>require_partition_filter</code>, <code>liquid_clustered_by</code>, <code>auto_liquid_cluster</code>.</li>
+<li>Google Cloud docs, <a href="https://cloud.google.com/bigquery/docs/querying-partitioned-tables">querying partitioned tables</a>: which filters prune.</li>
+<li>Databricks docs, <a href="https://docs.databricks.com/aws/en/delta/data-skipping">data skipping</a>: per-file min/max statistics.</li>
+</ul>
+<p>Which of your large models was last rebuilt by a query with a <code>DISTINCT</code> or <code>GROUP BY</code> in it?</p>
+
+        <div class="rss-callout">
+          New blog posts on analytics engineering and practical AI. <a href="/writing/feed.xml">Subscribe via RSS →</a>
+        </div>
+
+        <section class="related-reading" aria-labelledby="related-heading">
+          <h2 id="related-heading">More like this</h2>
+          <div class="related-grid">
+            <a href="agent-written-dbt-models-test-the-rows.html" class="related-card" data-category="dbt">
+              <span>dbt · 8 Dec 2026</span>
+              <h3>The agent rewrote your dbt model. Review the rows, not the SQL</h3>
+              <span>7 min read →</span>
+            </a>
+            <a href="dbt-incremental-merge-reads-whole-table.html" class="related-card" data-category="dbt">
+              <span>dbt · 5 Dec 2026</span>
+              <h3>Your incremental model still reads the whole table</h3>
+              <span>6 min read →</span>
+            </a>
+            <a href="certified-is-a-test-result.html" class="related-card" data-category="dbt">
+              <span>dbt · 3 Dec 2026</span>
+              <h3>Certified is a test result, not a badge</h3>
+              <span>8 min read →</span>
+            </a>
+          </div>
+        </section>
+
+        <footer class="article-footer">
+          <p class="byline">Written by <strong>Piotr Zawieja</strong> — Analytics Engineer. Code examples use synthetic data.</p>
+          <a href="/writing/" class="back-link">← Back to blog</a>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <footer class="container site-footer">
+    <span>© 2026 Piotr Zawieja</span>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/projects/">Projects</a>
+      <a href="/about/">About</a>
+      <a href="/writing/feed.xml">RSS</a>
+      <a href="https://github.com/PZawieja">GitHub</a>
+    </div>
+  </footer>
+
+  <div id="lightbox-overlay"><img id="lightbox-img" alt=""></div>
+  <script>
+    (function () {
+      var overlay = document.getElementById("lightbox-overlay");
+      var overlayImg = document.getElementById("lightbox-img");
+      var toc = document.querySelector(".article-toc");
+
+      if (toc) {
+        var mobileViewport = window.matchMedia("(max-width: 800px)");
+        var syncToc = function () {
+          toc.open = !mobileViewport.matches;
+        };
+        syncToc();
+        mobileViewport.addEventListener("change", syncToc);
+      }
+
+      document.querySelectorAll(".article-body img").forEach(function (img) {
+        img.addEventListener("click", function () {
+          overlayImg.src = img.src;
+          overlayImg.alt = img.alt;
+          overlay.classList.add("active");
+        });
+      });
+
+      overlay.addEventListener("click", function () {
+        overlay.classList.remove("active");
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          overlay.classList.remove("active");
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

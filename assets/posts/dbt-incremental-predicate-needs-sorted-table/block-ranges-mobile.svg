@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="902" viewBox="0 0 600 902" role="img" aria-labelledby="t d">
+<title id="t">What the min/max of each block says to the warehouse</title>
+<desc id="d">Each table block is drawn as a bar from its oldest to its newest ride date. In the date-ordered table the twelve bars form a staircase and only the last one reaches the seven-day cutoff, so one block is read. After a SELECT DISTINCT rebuild every bar spans almost the whole two years, every bar crosses the cutoff, and all twelve blocks are read.</desc>
+<defs><style>
+.sans { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style></defs>
+<rect width="600" height="902" rx="24" fill="#0d0d0f"/>
+<rect x="1" y="1" width="598" height="900" rx="23" fill="none" stroke="#2a2924" stroke-width="2"/>
+<text x="30" y="52" class="mono" font-size="14" fill="#c8a96e" letter-spacing="3">WHAT PRUNING SEES</text>
+<text x="30" y="88" class="sans" font-size="25" font-weight="700" fill="#f0ece4">Same rows, same filter.</text>
+<rect x="30" y="116" width="540" height="346" rx="12" fill="#131311" stroke="#2a2924" stroke-width="1.5"/>
+<text x="54" y="154" class="sans" font-size="20" font-weight="700" fill="#f0ece4">Date-ordered</text>
+<text x="54" y="178" class="mono" font-size="13" fill="#8a8680">grey skipped · red read</text>
+<rect x="54.0" y="198" width="40.3" height="12" rx="3" fill="#1f1e1b" stroke="#6b6862" stroke-width="1.5"/>
+<rect x="95.0" y="217" width="40.3" height="12" rx="3" fill="#1f1e1b" stroke="#6b6862" stroke-width="1.5"/>
+<rect x="136.0" y="236" width="40.3" height="12" rx="3" fill="#1f1e1b" stroke="#6b6862" stroke-width="1.5"/>
+<rect x="177.0" y="255" width="40.3" height="12" rx="3" fill="#1f1e1b" stroke="#6b6862" stroke-width="1.5"/>
+<rect x="218.0" y="274" width="40.3" height="12" rx="3" fill="#1f1e1b" stroke="#6b6862" stroke-width="1.5"/>
+<rect x="259.0" y="293" width="40.3" height="12" rx="3" fill="#1f1e1b" stroke="#6b6862" stroke-width="1.5"/>
+<rect x="300.0" y="312" width="40.3" height="12" rx="3" fill="#1f1e1b" stroke="#6b6862" stroke-width="1.5"/>
+<rect x="341.0" y="331" width="40.3" height="12" rx="3" fill="#1f1e1b" stroke="#6b6862" stroke-width="1.5"/>
+<rect x="382.0" y="350" width="40.3" height="12" rx="3" fill="#1f1e1b" stroke="#6b6862" stroke-width="1.5"/>
+<rect x="423.0" y="369" width="40.3" height="12" rx="3" fill="#1f1e1b" stroke="#6b6862" stroke-width="1.5"/>
+<rect x="464.0" y="388" width="40.3" height="12" rx="3" fill="#1f1e1b" stroke="#6b6862" stroke-width="1.5"/>
+<rect x="505.0" y="407" width="40.3" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<line x1="541.3" y1="188" x2="541.3" y2="426" stroke="#c8a96e" stroke-width="2.5" stroke-dasharray="5 4"/>
+<text x="54" y="448" class="mono" font-size="12" fill="#8a8680">2 years ago</text>
+<text x="541.3" y="448" text-anchor="end" class="mono" font-size="12" fill="#c8a96e">last 7 days ▸</text>
+<text x="546" y="154" text-anchor="end" class="sans" font-size="18" font-weight="700" fill="#7a9e7e">reads 1 of 12</text>
+<rect x="30" y="486" width="540" height="346" rx="12" fill="#131311" stroke="#2a2924" stroke-width="1.5"/>
+<text x="54" y="524" class="sans" font-size="20" font-weight="700" fill="#f0ece4">After DISTINCT</text>
+<text x="54" y="548" class="mono" font-size="13" fill="#8a8680">same rows, rebuilt</text>
+<rect x="55.3" y="568" width="487.3" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<rect x="56.6" y="587" width="485.6" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<rect x="56.2" y="606" width="487.3" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<rect x="54.2" y="625" width="489.8" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<rect x="54.2" y="644" width="489.6" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<rect x="54.3" y="663" width="488.0" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<rect x="55.7" y="682" width="489.6" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<rect x="54.5" y="701" width="488.4" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<rect x="56.5" y="720" width="489.3" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<rect x="56.3" y="739" width="487.2" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<rect x="57.9" y="758" width="484.2" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<rect x="57.5" y="777" width="485.7" height="12" rx="3" fill="#2a1a15" stroke="#c0614a" stroke-width="1.5"/>
+<line x1="541.3" y1="558" x2="541.3" y2="796" stroke="#c8a96e" stroke-width="2.5" stroke-dasharray="5 4"/>
+<text x="54" y="818" class="mono" font-size="12" fill="#8a8680">2 years ago</text>
+<text x="541.3" y="818" text-anchor="end" class="mono" font-size="12" fill="#c8a96e">last 7 days ▸</text>
+<text x="546" y="524" text-anchor="end" class="sans" font-size="18" font-weight="700" fill="#c0614a">reads 12 of 12</text>
+<text x="30" y="868" class="sans" font-size="16" fill="#8a8680">A bar that reaches the gold line must be opened.</text>
+</svg>

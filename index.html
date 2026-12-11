@@ -46,20 +46,25 @@
       <!-- WRITING_START -->
       <div class="home-section-head">
         <h2 id="home-latest-title">Latest writing</h2>
-        <a href="/writing/">All 47 posts →</a>
+        <a href="/writing/">All 48 posts →</a>
       </div>
-      <div class="home-read" data-category="AI">
-        <a class="home-lead" href="/writing/claude-code-logs-in-duckdb.html" data-category="AI">
+      <div class="home-read" data-category="dbt">
+        <a class="home-lead" href="/writing/dbt-incremental-predicate-needs-sorted-table.html" data-category="dbt">
           <p class="home-kicker">Newest post</p>
           <figure class="home-lead-art">
-            <img src="/assets/posts/claude-code-logs-in-duckdb/context-reread.svg" alt="Stacked bars for five consecutive calls in one session. Each bar holds a growing cached prefix read again, a small new cache write and a thin output slice; by call five the reread prefix is most of the bar.">
+            <img src="/assets/posts/dbt-incremental-predicate-needs-sorted-table/block-ranges.svg" alt="Twelve blocks drawn as date-range bars. Date-ordered, the bars form a staircase and one reaches the seven-day cutoff. After DISTINCT, all twelve span two years and cross it.">
           </figure>
-          <h3>Your AI coding bill is a dataset. Query it.</h3>
-          <p class="home-lead-copy">Load Claude Code&#x27;s local session logs into DuckDB, avoid the double-counting trap, and see which habits drive your token spend.</p>
-          <div class="home-meta"><span>10 Dec 2026</span><span class="home-meta-tag">AI</span><span>7 min read</span></div>
+          <h3>One SELECT DISTINCT switched off my incremental predicate</h3>
+          <p class="home-lead-copy">A predicate only skips data the table keeps in order. A DISTINCT rebuild scrambled mine: 1.08M rows read became 100M. How to spot it and fix it.</p>
+          <div class="home-meta"><span>11 Dec 2026</span><span class="home-meta-tag">dbt</span><span>6 min read</span></div>
         </a>
         <div class="home-recent">
           <ul>
+            <li><a class="home-recent-item" href="/writing/claude-code-logs-in-duckdb.html" data-category="AI">
+              <p class="home-kicker">AI</p>
+              <h3>Your AI coding bill is a dataset. Query it.</h3>
+              <div class="home-meta"><span>10 Dec</span><span>7 min</span></div>
+            </a></li>
             <li><a class="home-recent-item" href="/writing/agent-written-dbt-models-test-the-rows.html" data-category="dbt">
               <p class="home-kicker">dbt · AI</p>
               <h3>The agent rewrote your dbt model. Review the rows, not the SQL</h3>
@@ -74,11 +79,6 @@
               <p class="home-kicker">dbt · Data quality</p>
               <h3>Certified is a test result, not a badge</h3>
               <div class="home-meta"><span>3 Dec</span><span>8 min</span></div>
-            </a></li>
-            <li><a class="home-recent-item" href="/writing/agent-should-query-as-the-asker.html" data-category="AI">
-              <p class="home-kicker">AI · Data quality</p>
-              <h3>Your analytics agent should query as the person asking</h3>
-              <div class="home-meta"><span>1 Dec</span><span>8 min</span></div>
             </a></li>
           </ul>
           <a class="home-recent-all" href="/writing/">Browse by topic: AI · dbt · Snowflake · Data quality →</a>

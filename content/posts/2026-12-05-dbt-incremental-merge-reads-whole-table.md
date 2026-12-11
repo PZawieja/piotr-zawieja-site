@@ -152,7 +152,7 @@ Set the window above the maximum with headroom, and keep a `unique` test on the 
 
 I built the same 100M table with rows in random order and reran the merge. With or without the predicate, it read all 100,000,000 rows.
 
-If every shelf holds books from every year, every shelf label says "2024 to 2026", and the librarian checks them all. Tables built by daily appends are usually in date order by accident. Tables full-refreshed from an unordered source often aren't. Part 2 is about fixing that.
+If every shelf holds books from every year, every shelf label says "2024 to 2026", and the librarian checks them all. Tables built by daily appends are usually in date order by accident. Tables full-refreshed from an unordered source often aren't. [Part 2](dbt-incremental-predicate-needs-sorted-table.html) is about fixing that.
 
 <div class="decision-tree">
 <p class="decision-tree-title">Should this model get incremental_predicates?</p>
@@ -166,7 +166,7 @@ If every shelf holds books from every year, every shelf label says "2024 to 2026
 </div>
 <div class="decision-step">
   <span class="decision-q">Partitions scanned barely moved after adding it</span>
-  <span class="decision-a">The table isn't ordered by that column. See part 2.</span>
+  <span class="decision-a">The table isn't ordered by that column. See <a href="dbt-incremental-predicate-needs-sorted-table.html">part 2</a>.</span>
 </div>
 </div>
 
