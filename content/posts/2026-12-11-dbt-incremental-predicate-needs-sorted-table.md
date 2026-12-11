@@ -10,6 +10,13 @@ tags:
 - Snowflake
 read_time: 6
 status: published
+feature_image: ../assets/posts/dbt-incremental-predicate-needs-sorted-table/cover.jpg
+feature_image_alt: Miniature diorama of an archive on a concrete slab in a hazy warehouse.
+  On the left, shelves of archive boxes stand in neat order and one worker on a step
+  stool lifts down the single gold-lit box at the end. On the right, the shelves are
+  half empty and boxes and loose papers cover the floor while a second worker with
+  a trolley opens them one by one.
+feature_image_caption: A date filter only skips what the shelf keeps in order.
 ---
 
 Adding `DISTINCT` to a dbt model feels like the safest edit you can make. On my 100-million-row test table, it made the merge go from reading 1.08 million rows to reading all 100 million. The incremental predicate hadn't changed, and every run still passed.
