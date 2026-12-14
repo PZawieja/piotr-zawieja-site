@@ -38,34 +38,34 @@
 
   <main class="container">
     <header class="page-intro writing-intro">
-      <p class="eyebrow">Blog · <span id="total-count">48</span> posts</p>
+      <p class="eyebrow">Blog · <span id="total-count">49</span> posts</p>
       <h1>Good data work is worth explaining.</h1>
       <p>Practical posts on analytics engineering, semantic layers, and AI agents built with trust in mind.</p>
     </header>
 
     <section aria-label="Latest blog post">
-      <a class="featured-post" href="dbt-incremental-predicate-needs-sorted-table.html" data-category="dbt" data-tags="dbt,Snowflake">
+      <a class="featured-post" href="churn-ewp-03-features.html" data-category="dbt" data-tags="dbt,AI">
         <div class="featured-copy">
           <div>
             <div class="featured-topline">
               <span class="latest-label">Latest post</span>
-              <span>11 Dec 2026</span>
+              <span>14 Dec 2026</span>
             </div>
             <div class="category-tags">
               <span class="category-tag">dbt</span>
-              <span class="category-tag secondary">Snowflake</span>
+              <span class="category-tag secondary">AI</span>
             </div>
-            <h2>One SELECT DISTINCT switched off my incremental predicate</h2>
-            <p class="featured-description">A predicate only skips data the table keeps in order. A DISTINCT rebuild scrambled mine: 1.08M rows read became 100M. How to spot it and fix it.</p>
+            <h2>Building a Churn Early-Warning Platform, Part 3: Feature Engineering for B2B Churn</h2>
+            <p class="featured-description">You could track 50 signals. In practice 6–8 drive 90% of predictive power. Here is how to pick them — and one design decision I would reconsider.</p>
           </div>
           <div class="featured-meta">
-            <span>6 min read</span>
+            <span>9 min read</span>
             <span>Read the latest post →</span>
           </div>
         </div>
         <figure class="featured-art">
-          <img src="/assets/posts/dbt-incremental-predicate-needs-sorted-table/cover.jpg" alt="Miniature diorama of an archive on a concrete slab in a hazy warehouse. On the left, shelves of archive boxes stand in neat order and one worker on a step stool lifts down the single gold-lit box at the end. On the right, the shelves are half empty and boxes and loose papers cover the floor while a second worker with a trolley opens them one by one.">
-          <figcaption class="featured-caption">A date filter only skips what the shelf keeps in order.</figcaption>
+          <img src="/assets/posts/churn-ewp-03-features/cover.jpg" alt="Miniature diorama of a long metal wall of pressure gauges and pipes on a concrete slab. Most gauges are covered with squares of cardboard; a small cluster in the middle stays uncovered and one of them glows gold. A worker on a wooden step ladder tapes cardboard over another gauge while a colleague with a clipboard watches.">
+          <figcaption class="featured-caption">Cover most of the dials. Watch the few that move first.</figcaption>
         </figure>
       </a>
     </section>
@@ -76,6 +76,16 @@
         <span>Newest 6 after the latest</span>
       </div>
       <div class="recent-grid">
+        <a class="recent-card" href="dbt-incremental-predicate-needs-sorted-table.html" data-category="dbt">
+          <figure class="recent-art">
+            <img src="/assets/posts/dbt-incremental-predicate-needs-sorted-table/cover.jpg" alt="Miniature diorama of an archive on a concrete slab in a hazy warehouse. On the left, shelves of archive boxes stand in neat order and one worker on a step stool lifts down the single gold-lit box at the end. On the right, the shelves are half empty and boxes and loose papers cover the floor while a second worker with a trolley opens them one by one." loading="lazy">
+          </figure>
+          <div class="recent-body">
+            <p class="recent-meta"><span class="recent-tag">dbt · Snowflake</span><span>11 Dec</span></p>
+            <h3>One SELECT DISTINCT switched off my incremental predicate</h3>
+            <p class="recent-read">6 min read</p>
+          </div>
+        </a>
         <a class="recent-card" href="claude-code-logs-in-duckdb.html" data-category="AI">
           <figure class="recent-art">
             <img src="/assets/posts/claude-code-logs-in-duckdb/context-reread.svg" alt="Stacked bars for five consecutive calls in one session. Each bar holds a growing cached prefix read again, a small new cache write and a thin output slice; by call five the reread prefix is most of the bar." loading="lazy">
@@ -126,16 +136,6 @@
             <p class="recent-read">8 min read</p>
           </div>
         </a>
-        <a class="recent-card" href="churn-ewp-02-spine.html" data-category="dbt">
-          <figure class="recent-art">
-            <img src="/assets/posts/churn-ewp-02-spine/cover.jpg" alt="Isometric illustration of a warehouse wall of pigeonhole shelves laid out as a grid, most slots holding small parcels. One run of slots in a single row is empty and lined in gold. A person on a rolling ladder shines a flashlight into the empty slots while a second person with a clipboard looks up from below." loading="lazy">
-          </figure>
-          <div class="recent-body">
-            <p class="recent-meta"><span class="recent-tag">dbt</span><span>30 Nov</span></p>
-            <h3>Building a Churn Early-Warning Platform, Part 2: The Account × Week Spine</h3>
-            <p class="recent-read">9 min read</p>
-          </div>
-        </a>
       </div>
     </section>
 
@@ -148,11 +148,12 @@
         <article class="series-card" data-category="dbt">
           <header class="series-head">
             <h3>Building a Churn Early-Warning Platform</h3>
-            <span>2 parts · 18 min</span>
+            <span>3 parts · 27 min</span>
           </header>
           <ol class="series-parts">
             <li><a href="churn-ewp-01-architecture.html"><span class="series-num">1</span><span class="series-title">Architecture Before SQL</span><span class="series-time">9 min</span></a></li>
             <li><a href="churn-ewp-02-spine.html"><span class="series-num">2</span><span class="series-title">The Account × Week Spine</span><span class="series-time">9 min</span></a></li>
+            <li><a href="churn-ewp-03-features.html"><span class="series-num">3</span><span class="series-title">Feature Engineering for B2B Churn</span><span class="series-time">9 min</span></a></li>
           </ol>
         </article>
         <article class="series-card" data-category="dbt">
@@ -208,6 +209,15 @@
       <p class="archive-summary" id="archive-summary" aria-live="polite"></p>
       <div class="archive-list" id="archive-list">
         <h3 class="archive-month" data-month="December 2026">December 2026</h3>
+        <a class="archive-row" href="dbt-incremental-predicate-needs-sorted-table.html" data-category="dbt" data-tags="dbt,Snowflake" data-month="December 2026" data-in-recent>
+          <span class="archive-date">11 Dec</span>
+          <span class="archive-tag">dbt</span>
+          <span class="archive-text">
+            <strong>One SELECT DISTINCT switched off my incremental predicate</strong>
+            <span>A predicate only skips data the table keeps in order. A DISTINCT rebuild scrambled mine: 1.08M rows read became 100M. How to spot it and fix it.</span>
+          </span>
+          <span class="archive-time">6 min</span>
+        </a>
         <a class="archive-row" href="claude-code-logs-in-duckdb.html" data-category="AI" data-tags="AI" data-month="December 2026" data-in-recent>
           <span class="archive-date">10 Dec</span>
           <span class="archive-tag">AI</span>
@@ -254,7 +264,7 @@
           <span class="archive-time">8 min</span>
         </a>
         <h3 class="archive-month" data-month="November 2026">November 2026</h3>
-        <a class="archive-row" href="churn-ewp-02-spine.html" data-category="dbt" data-tags="dbt" data-month="November 2026" data-in-recent>
+        <a class="archive-row" href="churn-ewp-02-spine.html" data-category="dbt" data-tags="dbt" data-month="November 2026">
           <span class="archive-date">30 Nov</span>
           <span class="archive-tag">dbt</span>
           <span class="archive-text">
@@ -638,7 +648,7 @@
     </section>
 
     <footer class="site-footer">
-      <span>© 2026 Piotr Zawieja · 48 posts</span>
+      <span>© 2026 Piotr Zawieja · 49 posts</span>
       <div class="footer-links">
         <a href="/">Home</a>
         <a href="/projects/">Projects</a>

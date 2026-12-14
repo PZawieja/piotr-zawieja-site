@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building a Churn Early-Warning Platform, Part 3: Feature Engineering for B2B Churn — Piotr Zawieja</title>
+<meta name="description" content="You could track 50 signals. In practice 6–8 drive 90% of predictive power. Here is how to pick them — and one design decision I would reconsider.">
+<meta property="og:title" content="Building a Churn Early-Warning Platform, Part 3: Feature Engineering for B2B Churn">
+<meta property="og:description" content="You could track 50 signals. In practice 6–8 drive 90% of predictive power. Here is how to pick them — and one design decision I would reconsider.">
+<meta property="og:url" content="https://goldlayer.dev/writing/churn-ewp-03-features.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://goldlayer.dev/assets/posts/churn-ewp-03-features/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="Piotr Zawieja — Blog" href="https://goldlayer.dev/writing/feed.xml">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0d0d0f;
+    --surface: #141417;
+    --border:  #232328;
+    --accent:  #e8d5b0;
+    --accent2: #c8a96e;
+    --text:    #d4d0c8;
+    --muted:   #7a7870;
+    --dim:     #4a4844;
+    --white:   #f0ece4;
+    --mono:    'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    --sans:    'Inter', system-ui, -apple-system, sans-serif;
+    --serif:   'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --max:     680px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Nav ──────────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(13,13,15,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  nav .inner {
+    max-width: 860px; margin: 0 auto; padding: 0 1.5rem;
+    height: 52px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .nav-brand { display: flex; align-items: center; gap: 0.55rem; font-family: var(--mono); font-size: 0.8rem; color: var(--accent2); }
+  .nav-brand a { display: flex; align-items: center; gap: 0.55rem; color: inherit; text-decoration: none; }
+  .nav-logo { width: 22px; height: 22px; flex-shrink: 0; }
+  .nav-back { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+  .nav-back:hover { color: var(--accent); }
+
+  /* ─── Article layout ───────────────────────────────────────── */
+  .article-wrap { max-width: var(--max); margin: 0 auto; padding: 6rem 1.5rem 5rem; }
+
+  /* ─── Header ───────────────────────────────────────────────── */
+  .article-meta { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+  .meta-tag {
+    font-family: var(--mono); font-size: 0.68rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); background: rgba(200,169,110,0.08);
+    border: 1px solid rgba(200,169,110,0.2);
+    padding: 0.2rem 0.6rem; border-radius: 3px;
+  }
+
+  .meta-date { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); }
+
+  .article-title {
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    line-height: 1.15; letter-spacing: -0.02em;
+    color: var(--white); margin-bottom: 1.5rem;
+  }
+
+  .article-lede {
+    font-size: 1.05rem; color: var(--muted);
+    line-height: 1.7; margin-bottom: 2rem;
+    padding-bottom: 2rem; border-bottom: 1px solid var(--border);
+  }
+
+  /* ─── Body ─────────────────────────────────────────────────── */
+  .article-body { font-size: 1rem; line-height: 1.8; }
+
+  .article-body p { margin-bottom: 1.3rem; color: var(--text); }
+
+  .article-body h2 {
+    font-family: var(--serif); font-size: 1.45rem; font-weight: 700;
+    color: var(--white); letter-spacing: -0.02em;
+    margin: 2.5rem 0 1rem;
+  }
+
+  .article-body h3 {
+    font-family: var(--sans); font-size: 1rem; font-weight: 600;
+    color: var(--white); margin: 2rem 0 0.75rem;
+  }
+
+  .article-body strong { color: var(--white); font-weight: 600; }
+
+  .article-body a { color: var(--accent); text-decoration: underline; text-decoration-color: rgba(232,213,176,0.3); }
+  .article-body a:hover { color: var(--white); }
+
+  .article-body hr {
+    border: none; border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* ─── Screenshots ──────────────────────────────────────────── */
+  .article-body img {
+    max-width: 100%; display: block;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 1.75rem 0;
+    cursor: zoom-in;
+  }
+
+  .article-body figure { margin: 1.75rem 0; }
+  .article-body figure img { margin: 0 0 0.6rem; }
+  .article-body figcaption {
+    font-size: 0.78rem; color: var(--dim); text-align: center;
+  }
+
+  #lightbox-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(13,13,15,0.94);
+    display: none; align-items: center; justify-content: center;
+    padding: 3rem 1.5rem; cursor: zoom-out;
+  }
+  #lightbox-overlay.active { display: flex; }
+  #lightbox-overlay img {
+    max-width: 100%; max-height: 100%;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 0;
+  }
+
+  /* ─── Code ─────────────────────────────────────────────────── */
+  .article-body code {
+    font-family: var(--mono); font-size: 0.85em;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--accent); border-radius: 3px;
+    padding: 0.1em 0.4em;
+  }
+
+  .article-body pre {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0; overflow-x: auto;
+  }
+
+  .article-body pre code {
+    background: none; border: none; padding: 0;
+    color: var(--text); font-size: 0.82rem; line-height: 1.6;
+  }
+
+  .article-body pre .comment { color: var(--dim); }
+  .article-body pre .keyword { color: var(--accent2); }
+  .article-body pre .string  { color: var(--accent); }
+  .article-body pre .tag     { color: var(--muted); }
+
+  /* ─── Lists ────────────────────────────────────────────────── */
+  .article-body ul {
+    list-style: none; margin: 1rem 0 1.3rem; padding: 0;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+
+  .article-body ul li { padding-left: 1.25rem; position: relative; }
+  .article-body ul li::before {
+    content: '—'; position: absolute; left: 0;
+    color: var(--accent2); font-family: var(--mono); font-size: 0.8em;
+  }
+
+  /* ─── Comparison grids (tradeoff-grid / strategy-grid) ────── */
+  .tradeoff-grid, .strategy-grid {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .tradeoff-row, .strategy-row {
+    display: grid;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .tradeoff-row { grid-template-columns: repeat(4, 1fr); }
+  .strategy-row { grid-template-columns: repeat(3, 1fr); }
+
+  .tradeoff-row:last-child, .strategy-row:last-child { border-bottom: none; }
+
+  .tradeoff-row.header, .strategy-row.header {
+    background: var(--surface);
+  }
+
+  .tradeoff-row.header .tradeoff-cell,
+  .strategy-row.header .strategy-cell {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  .tradeoff-cell, .strategy-cell {
+    padding: 0.7rem 0.9rem;
+    border-right: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .tradeoff-cell:last-child, .strategy-cell:last-child { border-right: none; }
+
+  /* ─── Timestamp definition block (ts-block) ────────────────── */
+  .ts-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .ts-row {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .ts-row:last-child { border-bottom: none; }
+
+  .ts-label {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent2);
+    padding: 0.75rem 1rem;
+    border-right: 1px solid var(--border);
+    background: rgba(200,169,110,0.04);
+  }
+
+  .ts-desc {
+    padding: 0.75rem 1rem;
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ─── doc-table / generic article tables ───────────────────── */
+  .article-body table, .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .article-body th, .doc-table th {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 0.6rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .article-body td, .doc-table td {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* ─── Post brief (2-3 bullets right after the opening hook) ─ */
+  .post-brief {
+    border-left: 2px solid var(--accent2);
+    padding: 0.15rem 0 0.15rem 1.25rem;
+    margin: 1.5rem 0 2.25rem;
+  }
+
+  .post-brief ul { margin: 0 !important; padding-left: 0 !important; gap: 0.45rem !important; }
+
+  .post-brief ul li {
+    color: var(--white); font-size: 1.02rem; line-height: 1.5;
+    padding-left: 1.1rem !important;
+  }
+
+  .post-brief ul li::before { content: '›' !important; font-size: 1em !important; }
+
+  /* ─── Takeaways ────────────────────────────────────────────── */
+  .takeaways {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px; padding: 1.5rem 1.5rem 1.5rem 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .takeaways h2 {
+    font-size: 0.75rem !important; font-family: var(--mono) !important;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2) !important; margin: 0 0 1rem !important;
+  }
+
+  .takeaways ul { margin: 0 !important; }
+
+  .takeaways ul li { color: var(--text); font-size: 0.92rem; }
+
+  /* ─── Decision tree (quick "if X, do Y" reference) ─────────── */
+  .decision-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px;
+    margin: 2rem 0;
+    overflow: hidden;
+  }
+
+  .decision-tree-title {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 1.1rem 1.25rem 0.6rem;
+  }
+
+  .decision-step {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 0.5rem 0.9rem;
+    padding: 0.7rem 1.25rem;
+    border-top: 1px solid var(--border);
+    align-items: baseline;
+  }
+
+  .decision-step:first-of-type { border-top: none; }
+
+  .decision-q {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--white);
+    line-height: 1.5;
+  }
+
+  .decision-a { font-size: 0.9rem; color: var(--text); line-height: 1.55; }
+  .decision-a strong { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .decision-step { grid-template-columns: 1fr; gap: 0.25rem; }
+  }
+
+  /* ─── Related articles ─────────────────────────────────────── */
+  .related-section {
+    margin-top: 3rem; padding-top: 2.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .related-label {
+    font-family: var(--mono); font-size: 0.7rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 1rem;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .related-card {
+    display: block; padding: 1rem 1.1rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; text-decoration: none;
+    transition: border-color 0.15s;
+  }
+
+  .related-card:hover { border-color: var(--accent2); }
+  .related-card:hover .related-title { color: var(--accent); }
+
+  .related-tag {
+    font-family: var(--mono); font-size: 0.62rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 0.4rem; display: block;
+  }
+
+  .related-title {
+    font-size: 0.88rem; font-weight: 600;
+    color: var(--white); line-height: 1.35;
+    transition: color 0.15s; margin-bottom: 0.3rem;
+  }
+
+  .related-date {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--dim);
+  }
+
+  /* ─── RSS nudge ────────────────────────────────────────────── */
+  .rss-nudge {
+    margin-top: 2rem; padding: 1rem 1.25rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 0.85rem; color: var(--muted);
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+
+  .rss-nudge a { color: var(--accent2); text-decoration: none; font-family: var(--mono); font-size: 0.78rem; }
+  .rss-nudge a:hover { color: var(--accent); }
+
+  /* ─── Pull quote ───────────────────────────────────────────── */
+  .pull-quote {
+    border-left: 3px solid var(--accent2);
+    padding: 0.9rem 1.5rem;
+    margin: 2rem 0;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    color: var(--white);
+    line-height: 1.55;
+    font-style: italic;
+  }
+
+  /* ─── Callout boxes ────────────────────────────────────────── */
+  .callout {
+    border-radius: 6px;
+    padding: 1.1rem 1.4rem;
+    margin: 1.75rem 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    border: 1px solid var(--border);
+  }
+
+  .callout-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .callout p { margin-bottom: 0; color: var(--text); }
+
+  .callout-tip    { background: rgba(109,184,122,0.06); border-color: rgba(109,184,122,0.3); }
+  .callout-tip    .callout-label { color: #6db87a; }
+
+  .callout-warn   { background: rgba(200,169,110,0.06); border-color: rgba(200,169,110,0.3); }
+  .callout-warn   .callout-label { color: var(--accent2); }
+
+  .callout-info   { background: rgba(142,207,240,0.06); border-color: rgba(142,207,240,0.3); }
+  .callout-info   .callout-label { color: #8ecff0; }
+
+  /* ─── Byline ───────────────────────────────────────────────── */
+  .article-footer {
+    margin-top: 3rem; padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+
+  .byline { font-size: 0.85rem; color: var(--muted); }
+  .byline strong { color: var(--white); }
+
+  .back-link {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); text-decoration: none;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--accent); }
+
+  /* ─── Nav links ────────────────────────────────────────────── */
+  .nav-links {
+    display: flex; gap: 1.5rem; list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); letter-spacing: 0.06em;
+    text-transform: lowercase; text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ─── Mobile ───────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .article-wrap { padding: 5rem 1.25rem 4rem; }
+    .article-body pre { padding: 1rem; margin: 1.25rem 0; border-radius: 4px; }
+    .tradeoff-row { grid-template-columns: 1fr 1fr; }
+    .tradeoff-row.header .tradeoff-cell:nth-child(n+3),
+    .tradeoff-row .tradeoff-cell:nth-child(n+3) { display: none; }
+    .strategy-row { grid-template-columns: 1fr 1fr; }
+    .strategy-row.header .strategy-cell:last-child,
+    .strategy-row .strategy-cell:last-child { display: none; }
+    .ts-row { grid-template-columns: 1fr; }
+    .ts-label { border-right: none; border-bottom: 1px solid var(--border); }
+    .article-body table, .doc-table { display: block; overflow-x: auto; }
+    .nav-links { gap: 1rem; }
+    .nav-links a { font-size: 0.72rem; }
+    .related-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site-fern.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Piotr Zawieja home">
+        <span class="brand-mark">PZ</span>
+        <span>Piotr Zawieja</span>
+      </a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="/writing/" aria-current="page">Blog</a>
+        <a href="/projects/">Projects</a>
+        <a href="/about/">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="container article-layout" data-category="dbt">
+      <header class="article-header">
+        <a class="article-back" href="/writing/">← Back to blog</a>
+        <div class="article-meta">
+          <span class="category-tag">dbt</span>
+          <span class="category-tag secondary">AI</span>
+          <span>14 Dec 2026 · 9 min read</span>
+        </div>
+        <h1 class="article-title">Building a Churn Early-Warning Platform, Part 3: Feature Engineering for B2B Churn</h1>
+        <p class="article-deck">You could track 50 signals. In practice 6–8 drive 90% of predictive power. Here is how to pick them — and one design decision I would reconsider.</p>
+      </header>
+
+      <details class="article-toc" open>
+        <summary>On this page</summary>
+        <div class="toc">
+<ul>
+<li><a href="#leading-vs-lagging-indicators">Leading vs lagging indicators</a></li>
+<li><a href="#wau-trend-over-raw-wau">WAU trend over raw WAU</a></li>
+<li><a href="#active_user_ratio-utilization-not-activity">active_user_ratio: utilization, not activity</a></li>
+<li><a href="#days_to_renewal-urgency-not-health">days_to_renewal: urgency, not health</a></li>
+<li><a href="#p1p2-ticket-volume-the-signal-most-teams-underweight">P1/P2 ticket volume: the signal most teams underweight</a></li>
+<li><a href="#the-design-decision-id-reconsider">The design decision I'd reconsider</a></li>
+<li><a href="#flags-vs-continuous-signals">Flags vs continuous signals</a></li>
+<li><a href="#what-the-signals-look-like-in-practice">What the signals look like in practice</a></li>
+</ul>
+</div>
+
+      </details>
+
+      <div class="article-body">
+        <p>Every signal you add to a churn model makes the dashboard look smarter and the score harder to trust.</p>
+<p>You could track 50 of them: login count, session depth, page views, API calls, feature flags touched, support tickets filed, NPS responses, billing events, seat changes, contract amendments. Most analytics platforms will happily hand you all of them.</p>
+<div class="post-brief">
+<ul>
+<li>More churn signals usually add noise and false confidence.</li>
+<li>Raw usage counts mislead you about big and small accounts alike.</li>
+<li>Eight signals made the cut here, plus one placement I'd undo.</li>
+</ul>
+</div>
+
+<div class="callout callout-info">
+<span class="callout-label">series</span>
+<p>Part 3 of <em>Building a Churn Early-Warning Platform</em>: Part 1: Architecture before SQL · Part 2: The account × week spine · Part 3: Feature engineering for B2B churn (this post) · Part 4: Scoring, alerts & history · Part 5: One file, no server · Part 6: When the ML model disagrees</p>
+<p>Code: <a href="https://github.com/PZawieja/churn-early-warning-platform">github.com/PZawieja/churn-early-warning-platform</a></p>
+</div>
+
+<p>When I built this pipeline, a handful of signals did nearly all the work. The rest added noise, maintenance and an illusion of precision. This post is how I picked the eight that made it in, and the one design decision I'd undo if I started over.</p>
+<hr />
+<h2 id="leading-vs-lagging-indicators">Leading vs lagging indicators</h2>
+<p>The first filter is temporal. Not all signals tell you the same thing about <em>when</em> something is happening.</p>
+<p>Lagging indicators confirm a problem after it's already visible: MRR dropped, seats were reduced, a cancellation request was filed. These are useful for reporting but useless for intervention. By the time you see them, the account has already decided.</p>
+<p>Leading indicators show deterioration before the damage is done. Usage declining week-over-week, seat utilization falling below a threshold, severity-1 tickets starting to stack up. These fire 6–8 weeks before a renewal decision. That's the window where a CSM conversation can still change the outcome.</p>
+<p>Explaining churn after the fact is a reporting job. Feature engineering here has one purpose: buy a CSM enough time to do something about it.</p>
+<hr />
+<h2 id="wau-trend-over-raw-wau">WAU trend over raw WAU</h2>
+<p>Raw weekly active users is a bad signal on its own. An enterprise with 50 contracted seats and 30 WAU looks worse in absolute terms than a 5-seat startup with 4 WAU, yet the startup is at 80% utilization and the enterprise is in freefall. Raw counts are contaminated by account size.</p>
+<p>The fix is the trend:</p>
+<pre><code class="language-sql">(wau_rolling_4w - wau_rolling_prev_4w) / nullif(wau_rolling_prev_4w, 0) as usage_trend_pct
+</code></pre>
+<p>This compares average WAU over the last 4 weeks against the 4 weeks before that. The signal is the 51% drop. The absolute 4.5 WAU says very little. An account going from 9.2 to 4.5 is telling you something. An account that's always been at 4.5 is telling you something very different.</p>
+<p>This calculation is only reliable because we built the account × week spine in Part 2. Rolling windows on event-aggregated data have gaps. Rolling windows on a complete spine have exactly 4 rows per 4-week window, every time.</p>
+<hr />
+<h2 id="active_user_ratio-utilization-not-activity">active_user_ratio: utilization, not activity</h2>
+<p><code>wau</code> tells you how many users are active. <code>active_user_ratio</code> tells you what fraction of <em>contracted</em> capacity is being used:</p>
+<pre><code class="language-sql">wau / nullif(seats_contracted, 0) as active_user_ratio
+</code></pre>
+<p>acc_002 has 3 WAU. That's the same number as a 3-seat account. But acc_002 contracted 20 seats. That's 15% utilization: 17 seats paid for and never opened. The conversation with that account is not "your usage is a bit low". It is "17 of your 20 licenses went unused this week."</p>
+<p>The ratio makes the under-adoption visible in a way the raw count never does. A CSM who sees <code>active_user_ratio: 0.15</code> immediately knows this is an adoption problem, not a product problem.</p>
+<hr />
+<h2 id="days_to_renewal-urgency-not-health">days_to_renewal: urgency, not health</h2>
+<p>Days to renewal doesn't belong in the risk score. It belongs in the alert priority.</p>
+<p>The distinction matters. Risk score measures account health — is this account engaged, paying, supported? Renewal date measures urgency: how much time do we have to act? These are separate dimensions that compose rather than combine.</p>
+<pre><code class="language-sql">case
+    when risk_tier = 'HIGH' and days_to_renewal &lt;= 14 then 1  -- CRITICAL
+    when risk_tier = 'HIGH' and days_to_renewal &lt;= 30 then 2  -- URGENT
+    when risk_tier = 'HIGH' then 3
+    when risk_tier = 'MEDIUM' and days_to_renewal &lt;= 90 then 4  -- WATCH
+end as alert_priority
+</code></pre>
+<p>An account at <code>risk_score: 72</code> with 120 days to renewal is concerning but not urgent. There's time for a re-engagement campaign, a QBR, an expanded support engagement. The same score with 9 days to renewal is a call that happens today.</p>
+<p>If you mix renewal urgency into the score itself, you get accounts that appear high-risk only because of a calendar artifact, not because their health is actually deteriorating. Keep them separate.</p>
+<hr />
+<h2 id="p1p2-ticket-volume-the-signal-most-teams-underweight">P1/P2 ticket volume: the signal most teams underweight</h2>
+<div class="pull-quote">Total ticket count is a bad signal. A high-volume account filing lots of P3 bugs might be your most engaged power user. Severity-filtered count is the real predictor.</div>
+
+<p><code>p1_p2_tickets_30d</code> counts severity-1 and severity-2 tickets opened in the last 30 days. The rationale: a P1 means something is broken badly enough that someone escalated through your support triage to the highest severity level. Multiple P1s in a month means something is <em>consistently</em> broken. Accounts dealing with repeated critical failures don't renew. Anger is rarely the reason; they simply can't build reliable workflows on your product.</p>
+<p>Total ticket count inverts this. High ticket volume can mean your power users are deeply engaged and actively reporting minor issues. Filtering to severity tells you the signal you actually want: is this account experiencing production-level problems?</p>
+<p>The ML model in Part 6 confirmed this with some force. <code>p1_p2_tickets_30d</code> ranked as the strongest predictor by logistic regression coefficient — above WAU trend, above active_user_ratio. The rule-based model gave support signals only 25% weight. The data says that was too low.</p>
+<pre><code class="language-sql">count(*) filter (where severity in ('P1', 'P2') and created_at &gt;= current_date - 30)
+    as p1_p2_tickets_30d
+</code></pre>
+<div class="callout callout-warn">
+<span class="callout-label">watch out</span>
+<p><code>p1_p2_tickets_30d</code> will be NULL for accounts with no tickets — not 0. NULL propagates silently through scoring formulas (NULL * 0.25 = NULL, not 0). COALESCE every aggregated feature after a left join, or your support score will be NULL for your best accounts.</p>
+</div>
+
+<hr />
+<h2 id="the-design-decision-id-reconsider">The design decision I'd reconsider</h2>
+<p><code>seat_contracted_ratio</code> is effectively the same metric as <code>active_user_ratio</code>: both measure utilization against contracted capacity. It lives in <code>int_account_billing_signals</code> because <code>seats_contracted</code> is a contract attribute. But computing it requires <code>distinct_active_users_this_week</code> from <code>stg_product_events</code>. That's usage logic inside a billing model.</p>
+<p>The trade-off I made: semantic co-location (it lives near the contract data) at the cost of architectural cleanliness (product event data crosses into a billing model). It works, but it creates a dependency that's easy to miss when you're looking at the billing model in isolation.</p>
+<p>If I were building this again, I'd put it in <code>int_churn_features</code>, the join layer where all the signal families come together. Cross-signal calculations belong in the model whose entire purpose is combining signals. That's where the dependency is explicit and expected.</p>
+<hr />
+<h2 id="flags-vs-continuous-signals">Flags vs continuous signals</h2>
+<p>Two features in the final feature set are boolean rather than continuous:</p>
+<div class="ts-block">
+<div class="ts-row">
+<span class="ts-label">is_zero_usage_week</span>
+<span class="ts-desc">True when WAU = 0 for the current week. Loses granularity but is directly actionable — "this account had no activity at all this week" is a cleaner alert condition than "wau_rolling_4w = 0.3".</span>
+</div>
+<div class="ts-row">
+<span class="ts-label">is_in_renewal_window</span>
+<span class="ts-desc">True when days_to_renewal ≤ 90. Used in alert priority calculation. A binary flag is sufficient here because the graduation (90-day vs 30-day vs 14-day) is captured in the alert_priority tiers, not in the feature itself.</span>
+</div>
+</div>
+
+<p>Continuous signals give the scoring model more to work with. But flags are simpler to audit, simpler to explain to a CSM, and simpler to test. The right choice depends on whether the granularity is actually useful downstream. For these two, it isn't.</p>
+<hr />
+<h2 id="what-the-signals-look-like-in-practice">What the signals look like in practice</h2>
+<p><code>int_churn_features</code> for three accounts with very different trajectories:</p>
+<table>
+<thead>
+<tr>
+<th>signal</th>
+<th>acc_001 (healthy)</th>
+<th>acc_002 (at risk)</th>
+<th>acc_011 (critical)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wau_rolling_4w</td>
+<td>11.8</td>
+<td>4.5</td>
+<td>2.5</td>
+</tr>
+<tr>
+<td>usage_trend_pct</td>
+<td>+12%</td>
+<td>−51%</td>
+<td>−86%</td>
+</tr>
+<tr>
+<td>active_user_ratio</td>
+<td>0.74</td>
+<td>0.15</td>
+<td>0.08</td>
+</tr>
+<tr>
+<td>distinct_features_used</td>
+<td>8</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr>
+<td>days_since_last_event</td>
+<td>1</td>
+<td>2</td>
+<td>9</td>
+</tr>
+<tr>
+<td>days_to_renewal</td>
+<td>180</td>
+<td>16</td>
+<td>45</td>
+</tr>
+<tr>
+<td>p1_p2_tickets_30d</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>had_payment_failure_30d</td>
+<td>false</td>
+<td>false</td>
+<td>false</td>
+</tr>
+<tr>
+<td>is_in_renewal_window</td>
+<td>false</td>
+<td>true</td>
+<td>false</td>
+</tr>
+</tbody>
+</table>
+<p>acc_002 and acc_011 look similarly bad in absolute usage numbers, but they're different problems. acc_011 has collapsed engagement (one feature used, 86% WAU drop, 9 days since last login), but 45 days before renewal. There's still time. acc_002 is more moderate in its decline but is 16 days from renewal with a P1 ticket on record and only 3 of 20 contracted seats active. That's a commercial conversation happening this week, not next month.</p>
+<p>The CSM call for each account is completely different. acc_011 needs a re-engagement conversation: who's the internal champion, what's changed, can we do a product training? acc_002 needs a renewal conversation: what's the blocker on seat adoption, what does the CSM need to offer to get the deal signed? The <code>top_risk_driver</code> column (introduced in Part 4) is what tells the CSM which playbook to run without requiring them to parse 8 numbers themselves.</p>
+<div class="callout callout-tip">
+<span class="callout-label">tip</span>
+<p>Write your feature descriptions in <code>schema.yml</code> for a future LLM reader, not a human one. "wau: weekly active users" is useless to an analytics agent. "wau: count of distinct user_ids who triggered any product_event in the Monday–Sunday window for this account, normalized to the account × week grain from the spine" is what it needs to query correctly. The description field is your cheapest documentation investment.</p>
+</div>
+
+<hr />
+<p>The full feature set goes into <code>int_churn_features</code>, one row per account for the current week. Part 4 covers what happens next: how to turn these 8 signals into a single score any PM can audit, why the two-level aggregation pattern is worth the extra model, and how SCD2 snapshots give the pipeline the memory a weekly score can never have on its own.</p>
+<div class="takeaways">
+<h2>Takeaways</h2>
+<ul>
+<li><strong>WAU trend over raw WAU.</strong> The relative change removes size bias. An account dropping from 9.2 to 4.5 WAU is signalling something an account that's always been at 4.5 isn't.</li>
+<li><strong>Utilization ratio makes seat data meaningful.</strong> 3 of 20 contracted seats active is a fundamentally different situation from 3 of 5 — the ratio is what surfaces the difference.</li>
+<li><strong>Keep urgency and health separate.</strong> days_to_renewal belongs in alert priority, not the risk score. Mixing them conflates a calendar artifact with actual account deterioration.</li>
+<li><strong>Filter support signals by severity.</strong> Total ticket count rewards power users. P1/P2 volume in the last 30 days is the actual predictor — and it turned out to be the strongest one in the dataset.</li>
+<li><strong>Cross-signal calculations belong in the join layer.</strong> If computing a feature requires data from two separate signal models, put it in <code>int_churn_features</code>, not inside either source model.</li>
+</ul>
+</div>
+
+        <div class="rss-callout">
+          New blog posts on analytics engineering and practical AI. <a href="/writing/feed.xml">Subscribe via RSS →</a>
+        </div>
+
+        <section class="related-reading" aria-labelledby="related-heading">
+          <h2 id="related-heading">More like this</h2>
+          <div class="related-grid">
+            <a href="dbt-incremental-predicate-needs-sorted-table.html" class="related-card" data-category="dbt">
+              <span>dbt · 11 Dec 2026</span>
+              <h3>One SELECT DISTINCT switched off my incremental predicate</h3>
+              <span>6 min read →</span>
+            </a>
+            <a href="agent-written-dbt-models-test-the-rows.html" class="related-card" data-category="dbt">
+              <span>dbt · 8 Dec 2026</span>
+              <h3>The agent rewrote your dbt model. Review the rows, not the SQL</h3>
+              <span>7 min read →</span>
+            </a>
+            <a href="dbt-incremental-merge-reads-whole-table.html" class="related-card" data-category="dbt">
+              <span>dbt · 5 Dec 2026</span>
+              <h3>Your incremental model still reads the whole table</h3>
+              <span>6 min read →</span>
+            </a>
+          </div>
+        </section>
+
+        <footer class="article-footer">
+          <p class="byline">Written by <strong>Piotr Zawieja</strong> — Analytics Engineer. Code examples use synthetic data.</p>
+          <a href="/writing/" class="back-link">← Back to blog</a>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <footer class="container site-footer">
+    <span>© 2026 Piotr Zawieja</span>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/projects/">Projects</a>
+      <a href="/about/">About</a>
+      <a href="/writing/feed.xml">RSS</a>
+      <a href="https://github.com/PZawieja">GitHub</a>
+    </div>
+  </footer>
+
+  <div id="lightbox-overlay"><img id="lightbox-img" alt=""></div>
+  <script>
+    (function () {
+      var overlay = document.getElementById("lightbox-overlay");
+      var overlayImg = document.getElementById("lightbox-img");
+      var toc = document.querySelector(".article-toc");
+
+      if (toc) {
+        var mobileViewport = window.matchMedia("(max-width: 800px)");
+        var syncToc = function () {
+          toc.open = !mobileViewport.matches;
+        };
+        syncToc();
+        mobileViewport.addEventListener("change", syncToc);
+      }
+
+      document.querySelectorAll(".article-body img").forEach(function (img) {
+        img.addEventListener("click", function () {
+          overlayImg.src = img.src;
+          overlayImg.alt = img.alt;
+          overlay.classList.add("active");
+        });
+      });
+
+      overlay.addEventListener("click", function () {
+        overlay.classList.remove("active");
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          overlay.classList.remove("active");
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

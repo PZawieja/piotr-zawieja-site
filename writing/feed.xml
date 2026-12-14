@@ -7,6 +7,13 @@
     <language>en</language>
     <atom:link href="https://goldlayer.dev/writing/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>Building a Churn Early-Warning Platform, Part 3: Feature Engineering for B2B Churn</title>
+      <link>https://goldlayer.dev/writing/churn-ewp-03-features.html</link>
+      <guid isPermaLink="true">https://goldlayer.dev/writing/churn-ewp-03-features.html</guid>
+      <pubDate>Mon, 14 Dec 2026 09:05:57 +0000</pubDate>
+      <description>You could track 50 signals. In practice 6–8 drive 90% of predictive power. Here is how to pick them — and one design decision I would reconsider.</description>
+    </item>
+    <item>
       <title>One SELECT DISTINCT switched off my incremental predicate</title>
       <link>https://goldlayer.dev/writing/dbt-incremental-predicate-needs-sorted-table.html</link>
       <guid isPermaLink="true">https://goldlayer.dev/writing/dbt-incremental-predicate-needs-sorted-table.html</guid>
