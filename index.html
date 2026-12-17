@@ -46,20 +46,25 @@
       <!-- WRITING_START -->
       <div class="home-section-head">
         <h2 id="home-latest-title">Latest writing</h2>
-        <a href="/writing/">All 50 posts →</a>
+        <a href="/writing/">All 51 posts →</a>
       </div>
       <div class="home-read" data-category="AI">
-        <a class="home-lead" href="/writing/analytics-agent-production-operations.html" data-category="AI">
+        <a class="home-lead" href="/writing/mcp-server-ships-its-instructions.html" data-category="AI">
           <p class="home-kicker">Newest post</p>
           <figure class="home-lead-art">
-            <img src="/assets/posts/analytics-agent-production-operations/operating-loop.png" alt="An analytics-agent operations loop checks source freshness, governed query and model traces, answer quality, and a human response before deployment changes are promoted.">
+            <img src="/assets/posts/mcp-server-ships-its-instructions/rule-placement.svg" alt="Diagram of an MCP server with four compartments and where each reaches the agent: instructions, always in the system prompt; tool descriptions, loaded when the tool is; resources, read on demand; server code, enforced on every call regardless of what the model read.">
           </figure>
-          <h3>The model is up. Is the answer still safe to trust?</h3>
-          <p class="home-lead-copy">Operate analytics agents by monitoring source freshness, query and tool traces, answer quality, privacy, and safe rollout—not model uptime alone.</p>
-          <div class="home-meta"><span>15 Dec 2026</span><span class="home-meta-tag">AI</span><span>8 min read</span></div>
+          <h3>Your MCP server should ship its own instructions</h3>
+          <p class="home-lead-copy">Metric rules pasted into every agent&#x27;s prompt drift apart. Ship them with your data MCP server: instructions, tool descriptions, resources and code.</p>
+          <div class="home-meta"><span>17 Dec 2026</span><span class="home-meta-tag">AI</span><span>7 min read</span></div>
         </a>
         <div class="home-recent">
           <ul>
+            <li><a class="home-recent-item" href="/writing/analytics-agent-production-operations.html" data-category="AI">
+              <p class="home-kicker">AI</p>
+              <h3>The model is up. Is the answer still safe to trust?</h3>
+              <div class="home-meta"><span>15 Dec</span><span>8 min</span></div>
+            </a></li>
             <li><a class="home-recent-item" href="/writing/churn-ewp-03-features.html" data-category="dbt">
               <p class="home-kicker">dbt · AI</p>
               <h3>Building a Churn Early-Warning Platform, Part 3: Feature Engineering for B2B Churn</h3>
@@ -74,11 +79,6 @@
               <p class="home-kicker">AI</p>
               <h3>Your AI coding bill is a dataset. Query it.</h3>
               <div class="home-meta"><span>10 Dec</span><span>7 min</span></div>
-            </a></li>
-            <li><a class="home-recent-item" href="/writing/agent-written-dbt-models-test-the-rows.html" data-category="dbt">
-              <p class="home-kicker">dbt · AI</p>
-              <h3>The agent rewrote your dbt model. Review the rows, not the SQL</h3>
-              <div class="home-meta"><span>8 Dec</span><span>7 min</span></div>
             </a></li>
           </ul>
           <a class="home-recent-all" href="/writing/">Browse by topic: AI · dbt · Snowflake · Data quality →</a>

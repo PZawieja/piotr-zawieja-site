@@ -38,33 +38,33 @@
 
   <main class="container">
     <header class="page-intro writing-intro">
-      <p class="eyebrow">Blog · <span id="total-count">50</span> posts</p>
+      <p class="eyebrow">Blog · <span id="total-count">51</span> posts</p>
       <h1>Good data work is worth explaining.</h1>
       <p>Practical posts on analytics engineering, semantic layers, and AI agents built with trust in mind.</p>
     </header>
 
     <section aria-label="Latest blog post">
-      <a class="featured-post" href="analytics-agent-production-operations.html" data-category="AI" data-tags="AI">
+      <a class="featured-post" href="mcp-server-ships-its-instructions.html" data-category="AI" data-tags="AI">
         <div class="featured-copy">
           <div>
             <div class="featured-topline">
               <span class="latest-label">Latest post</span>
-              <span>15 Dec 2026</span>
+              <span>17 Dec 2026</span>
             </div>
             <div class="category-tags">
               <span class="category-tag">AI</span>
             </div>
-            <h2>The model is up. Is the answer still safe to trust?</h2>
-            <p class="featured-description">Operate analytics agents by monitoring source freshness, query and tool traces, answer quality, privacy, and safe rollout—not model uptime alone.</p>
+            <h2>Your MCP server should ship its own instructions</h2>
+            <p class="featured-description">Metric rules pasted into every agent's prompt drift apart. Ship them with your data MCP server: instructions, tool descriptions, resources and code.</p>
           </div>
           <div class="featured-meta">
-            <span>8 min read</span>
+            <span>7 min read</span>
             <span>Read the latest post →</span>
           </div>
         </div>
         <figure class="featured-art">
-          <img src="/assets/posts/analytics-agent-production-operations/operating-loop.png" alt="An analytics-agent operations loop checks source freshness, governed query and model traces, answer quality, and a human response before deployment changes are promoted.">
-          <figcaption class="featured-caption">A healthy model endpoint cannot compensate for stale data or a broken metric contract.</figcaption>
+          <img src="/assets/posts/mcp-server-ships-its-instructions/rule-placement.svg" alt="Diagram of an MCP server with four compartments and where each reaches the agent: instructions, always in the system prompt; tool descriptions, loaded when the tool is; resources, read on demand; server code, enforced on every call regardless of what the model read.">
+          <figcaption class="featured-caption"></figcaption>
         </figure>
       </a>
     </section>
@@ -75,6 +75,16 @@
         <span>Newest 6 after the latest</span>
       </div>
       <div class="recent-grid">
+        <a class="recent-card" href="analytics-agent-production-operations.html" data-category="AI">
+          <figure class="recent-art">
+            <img src="/assets/posts/analytics-agent-production-operations/operating-loop.png" alt="An analytics-agent operations loop checks source freshness, governed query and model traces, answer quality, and a human response before deployment changes are promoted." loading="lazy">
+          </figure>
+          <div class="recent-body">
+            <p class="recent-meta"><span class="recent-tag">AI</span><span>15 Dec</span></p>
+            <h3>The model is up. Is the answer still safe to trust?</h3>
+            <p class="recent-read">8 min read</p>
+          </div>
+        </a>
         <a class="recent-card" href="churn-ewp-03-features.html" data-category="dbt">
           <figure class="recent-art">
             <img src="/assets/posts/churn-ewp-03-features/cover.jpg" alt="Miniature diorama of a long metal wall of pressure gauges and pipes on a concrete slab. Most gauges are covered with squares of cardboard; a small cluster in the middle stays uncovered and one of them glows gold. A worker on a wooden step ladder tapes cardboard over another gauge while a colleague with a clipboard watches." loading="lazy">
@@ -123,16 +133,6 @@
             <p class="recent-meta"><span class="recent-tag">dbt · Snowflake</span><span>5 Dec</span></p>
             <h3>Your incremental model still reads the whole table</h3>
             <p class="recent-read">6 min read</p>
-          </div>
-        </a>
-        <a class="recent-card" href="certified-is-a-test-result.html" data-category="dbt">
-          <figure class="recent-art">
-            <img src="/assets/posts/certified-is-a-test-result/cover.jpg" alt="Illustration of a gold block labelled with a certificate scroll, resting on stacked glass layers marked evidence, fed by a test results dashboard with pass and warn badges and a manifest.json file." loading="lazy">
-          </figure>
-          <div class="recent-body">
-            <p class="recent-meta"><span class="recent-tag">dbt · Data quality</span><span>3 Dec</span></p>
-            <h3>Certified is a test result, not a badge</h3>
-            <p class="recent-read">8 min read</p>
           </div>
         </a>
       </div>
@@ -208,6 +208,15 @@
       <p class="archive-summary" id="archive-summary" aria-live="polite"></p>
       <div class="archive-list" id="archive-list">
         <h3 class="archive-month" data-month="December 2026">December 2026</h3>
+        <a class="archive-row" href="analytics-agent-production-operations.html" data-category="AI" data-tags="AI" data-month="December 2026" data-in-recent>
+          <span class="archive-date">15 Dec</span>
+          <span class="archive-tag">AI</span>
+          <span class="archive-text">
+            <strong>The model is up. Is the answer still safe to trust?</strong>
+            <span>Operate analytics agents by monitoring source freshness, query and tool traces, answer quality, privacy, and safe rollout—not model uptime alone.</span>
+          </span>
+          <span class="archive-time">8 min</span>
+        </a>
         <a class="archive-row" href="churn-ewp-03-features.html" data-category="dbt" data-tags="dbt,AI" data-month="December 2026" data-in-recent>
           <span class="archive-date">14 Dec</span>
           <span class="archive-tag">dbt</span>
@@ -253,7 +262,7 @@
           </span>
           <span class="archive-time">6 min</span>
         </a>
-        <a class="archive-row" href="certified-is-a-test-result.html" data-category="dbt" data-tags="dbt,data-quality" data-month="December 2026" data-in-recent>
+        <a class="archive-row" href="certified-is-a-test-result.html" data-category="dbt" data-tags="dbt,data-quality" data-month="December 2026">
           <span class="archive-date">3 Dec</span>
           <span class="archive-tag">dbt</span>
           <span class="archive-text">
@@ -656,7 +665,7 @@
     </section>
 
     <footer class="site-footer">
-      <span>© 2026 Piotr Zawieja · 50 posts</span>
+      <span>© 2026 Piotr Zawieja · 51 posts</span>
       <div class="footer-links">
         <a href="/">Home</a>
         <a href="/projects/">Projects</a>

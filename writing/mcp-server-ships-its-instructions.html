@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your MCP server should ship its own instructions — Piotr Zawieja</title>
+<meta name="description" content="Metric rules pasted into every agent's prompt drift apart. Ship them with your data MCP server: instructions, tool descriptions, resources and code.">
+<meta property="og:title" content="Your MCP server should ship its own instructions">
+<meta property="og:description" content="Metric rules pasted into every agent's prompt drift apart. Ship them with your data MCP server: instructions, tool descriptions, resources and code.">
+<meta property="og:url" content="https://goldlayer.dev/writing/mcp-server-ships-its-instructions.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://goldlayer.dev/assets/posts/mcp-server-ships-its-instructions/rule-placement.svg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="Piotr Zawieja — Blog" href="https://goldlayer.dev/writing/feed.xml">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0d0d0f;
+    --surface: #141417;
+    --border:  #232328;
+    --accent:  #e8d5b0;
+    --accent2: #c8a96e;
+    --text:    #d4d0c8;
+    --muted:   #7a7870;
+    --dim:     #4a4844;
+    --white:   #f0ece4;
+    --mono:    'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    --sans:    'Inter', system-ui, -apple-system, sans-serif;
+    --serif:   'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --max:     680px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Nav ──────────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(13,13,15,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  nav .inner {
+    max-width: 860px; margin: 0 auto; padding: 0 1.5rem;
+    height: 52px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .nav-brand { display: flex; align-items: center; gap: 0.55rem; font-family: var(--mono); font-size: 0.8rem; color: var(--accent2); }
+  .nav-brand a { display: flex; align-items: center; gap: 0.55rem; color: inherit; text-decoration: none; }
+  .nav-logo { width: 22px; height: 22px; flex-shrink: 0; }
+  .nav-back { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+  .nav-back:hover { color: var(--accent); }
+
+  /* ─── Article layout ───────────────────────────────────────── */
+  .article-wrap { max-width: var(--max); margin: 0 auto; padding: 6rem 1.5rem 5rem; }
+
+  /* ─── Header ───────────────────────────────────────────────── */
+  .article-meta { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+  .meta-tag {
+    font-family: var(--mono); font-size: 0.68rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); background: rgba(200,169,110,0.08);
+    border: 1px solid rgba(200,169,110,0.2);
+    padding: 0.2rem 0.6rem; border-radius: 3px;
+  }
+
+  .meta-date { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); }
+
+  .article-title {
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    line-height: 1.15; letter-spacing: -0.02em;
+    color: var(--white); margin-bottom: 1.5rem;
+  }
+
+  .article-lede {
+    font-size: 1.05rem; color: var(--muted);
+    line-height: 1.7; margin-bottom: 2rem;
+    padding-bottom: 2rem; border-bottom: 1px solid var(--border);
+  }
+
+  /* ─── Body ─────────────────────────────────────────────────── */
+  .article-body { font-size: 1rem; line-height: 1.8; }
+
+  .article-body p { margin-bottom: 1.3rem; color: var(--text); }
+
+  .article-body h2 {
+    font-family: var(--serif); font-size: 1.45rem; font-weight: 700;
+    color: var(--white); letter-spacing: -0.02em;
+    margin: 2.5rem 0 1rem;
+  }
+
+  .article-body h3 {
+    font-family: var(--sans); font-size: 1rem; font-weight: 600;
+    color: var(--white); margin: 2rem 0 0.75rem;
+  }
+
+  .article-body strong { color: var(--white); font-weight: 600; }
+
+  .article-body a { color: var(--accent); text-decoration: underline; text-decoration-color: rgba(232,213,176,0.3); }
+  .article-body a:hover { color: var(--white); }
+
+  .article-body hr {
+    border: none; border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* ─── Screenshots ──────────────────────────────────────────── */
+  .article-body img {
+    max-width: 100%; display: block;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 1.75rem 0;
+    cursor: zoom-in;
+  }
+
+  .article-body figure { margin: 1.75rem 0; }
+  .article-body figure img { margin: 0 0 0.6rem; }
+  .article-body figcaption {
+    font-size: 0.78rem; color: var(--dim); text-align: center;
+  }
+
+  #lightbox-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(13,13,15,0.94);
+    display: none; align-items: center; justify-content: center;
+    padding: 3rem 1.5rem; cursor: zoom-out;
+  }
+  #lightbox-overlay.active { display: flex; }
+  #lightbox-overlay img {
+    max-width: 100%; max-height: 100%;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 0;
+  }
+
+  /* ─── Code ─────────────────────────────────────────────────── */
+  .article-body code {
+    font-family: var(--mono); font-size: 0.85em;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--accent); border-radius: 3px;
+    padding: 0.1em 0.4em;
+  }
+
+  .article-body pre {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0; overflow-x: auto;
+  }
+
+  .article-body pre code {
+    background: none; border: none; padding: 0;
+    color: var(--text); font-size: 0.82rem; line-height: 1.6;
+  }
+
+  .article-body pre .comment { color: var(--dim); }
+  .article-body pre .keyword { color: var(--accent2); }
+  .article-body pre .string  { color: var(--accent); }
+  .article-body pre .tag     { color: var(--muted); }
+
+  /* ─── Lists ────────────────────────────────────────────────── */
+  .article-body ul {
+    list-style: none; margin: 1rem 0 1.3rem; padding: 0;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+
+  .article-body ul li { padding-left: 1.25rem; position: relative; }
+  .article-body ul li::before {
+    content: '—'; position: absolute; left: 0;
+    color: var(--accent2); font-family: var(--mono); font-size: 0.8em;
+  }
+
+  /* ─── Comparison grids (tradeoff-grid / strategy-grid) ────── */
+  .tradeoff-grid, .strategy-grid {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .tradeoff-row, .strategy-row {
+    display: grid;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .tradeoff-row { grid-template-columns: repeat(4, 1fr); }
+  .strategy-row { grid-template-columns: repeat(3, 1fr); }
+
+  .tradeoff-row:last-child, .strategy-row:last-child { border-bottom: none; }
+
+  .tradeoff-row.header, .strategy-row.header {
+    background: var(--surface);
+  }
+
+  .tradeoff-row.header .tradeoff-cell,
+  .strategy-row.header .strategy-cell {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  .tradeoff-cell, .strategy-cell {
+    padding: 0.7rem 0.9rem;
+    border-right: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .tradeoff-cell:last-child, .strategy-cell:last-child { border-right: none; }
+
+  /* ─── Timestamp definition block (ts-block) ────────────────── */
+  .ts-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .ts-row {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .ts-row:last-child { border-bottom: none; }
+
+  .ts-label {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent2);
+    padding: 0.75rem 1rem;
+    border-right: 1px solid var(--border);
+    background: rgba(200,169,110,0.04);
+  }
+
+  .ts-desc {
+    padding: 0.75rem 1rem;
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ─── doc-table / generic article tables ───────────────────── */
+  .article-body table, .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .article-body th, .doc-table th {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 0.6rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .article-body td, .doc-table td {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* ─── Post brief (2-3 bullets right after the opening hook) ─ */
+  .post-brief {
+    border-left: 2px solid var(--accent2);
+    padding: 0.15rem 0 0.15rem 1.25rem;
+    margin: 1.5rem 0 2.25rem;
+  }
+
+  .post-brief ul { margin: 0 !important; padding-left: 0 !important; gap: 0.45rem !important; }
+
+  .post-brief ul li {
+    color: var(--white); font-size: 1.02rem; line-height: 1.5;
+    padding-left: 1.1rem !important;
+  }
+
+  .post-brief ul li::before { content: '›' !important; font-size: 1em !important; }
+
+  /* ─── Takeaways ────────────────────────────────────────────── */
+  .takeaways {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px; padding: 1.5rem 1.5rem 1.5rem 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .takeaways h2 {
+    font-size: 0.75rem !important; font-family: var(--mono) !important;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2) !important; margin: 0 0 1rem !important;
+  }
+
+  .takeaways ul { margin: 0 !important; }
+
+  .takeaways ul li { color: var(--text); font-size: 0.92rem; }
+
+  /* ─── Decision tree (quick "if X, do Y" reference) ─────────── */
+  .decision-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px;
+    margin: 2rem 0;
+    overflow: hidden;
+  }
+
+  .decision-tree-title {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 1.1rem 1.25rem 0.6rem;
+  }
+
+  .decision-step {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 0.5rem 0.9rem;
+    padding: 0.7rem 1.25rem;
+    border-top: 1px solid var(--border);
+    align-items: baseline;
+  }
+
+  .decision-step:first-of-type { border-top: none; }
+
+  .decision-q {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--white);
+    line-height: 1.5;
+  }
+
+  .decision-a { font-size: 0.9rem; color: var(--text); line-height: 1.55; }
+  .decision-a strong { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .decision-step { grid-template-columns: 1fr; gap: 0.25rem; }
+  }
+
+  /* ─── Related articles ─────────────────────────────────────── */
+  .related-section {
+    margin-top: 3rem; padding-top: 2.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .related-label {
+    font-family: var(--mono); font-size: 0.7rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 1rem;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .related-card {
+    display: block; padding: 1rem 1.1rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; text-decoration: none;
+    transition: border-color 0.15s;
+  }
+
+  .related-card:hover { border-color: var(--accent2); }
+  .related-card:hover .related-title { color: var(--accent); }
+
+  .related-tag {
+    font-family: var(--mono); font-size: 0.62rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 0.4rem; display: block;
+  }
+
+  .related-title {
+    font-size: 0.88rem; font-weight: 600;
+    color: var(--white); line-height: 1.35;
+    transition: color 0.15s; margin-bottom: 0.3rem;
+  }
+
+  .related-date {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--dim);
+  }
+
+  /* ─── RSS nudge ────────────────────────────────────────────── */
+  .rss-nudge {
+    margin-top: 2rem; padding: 1rem 1.25rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 0.85rem; color: var(--muted);
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+
+  .rss-nudge a { color: var(--accent2); text-decoration: none; font-family: var(--mono); font-size: 0.78rem; }
+  .rss-nudge a:hover { color: var(--accent); }
+
+  /* ─── Pull quote ───────────────────────────────────────────── */
+  .pull-quote {
+    border-left: 3px solid var(--accent2);
+    padding: 0.9rem 1.5rem;
+    margin: 2rem 0;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    color: var(--white);
+    line-height: 1.55;
+    font-style: italic;
+  }
+
+  /* ─── Callout boxes ────────────────────────────────────────── */
+  .callout {
+    border-radius: 6px;
+    padding: 1.1rem 1.4rem;
+    margin: 1.75rem 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    border: 1px solid var(--border);
+  }
+
+  .callout-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .callout p { margin-bottom: 0; color: var(--text); }
+
+  .callout-tip    { background: rgba(109,184,122,0.06); border-color: rgba(109,184,122,0.3); }
+  .callout-tip    .callout-label { color: #6db87a; }
+
+  .callout-warn   { background: rgba(200,169,110,0.06); border-color: rgba(200,169,110,0.3); }
+  .callout-warn   .callout-label { color: var(--accent2); }
+
+  .callout-info   { background: rgba(142,207,240,0.06); border-color: rgba(142,207,240,0.3); }
+  .callout-info   .callout-label { color: #8ecff0; }
+
+  /* ─── Byline ───────────────────────────────────────────────── */
+  .article-footer {
+    margin-top: 3rem; padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+
+  .byline { font-size: 0.85rem; color: var(--muted); }
+  .byline strong { color: var(--white); }
+
+  .back-link {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); text-decoration: none;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--accent); }
+
+  /* ─── Nav links ────────────────────────────────────────────── */
+  .nav-links {
+    display: flex; gap: 1.5rem; list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); letter-spacing: 0.06em;
+    text-transform: lowercase; text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ─── Mobile ───────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .article-wrap { padding: 5rem 1.25rem 4rem; }
+    .article-body pre { padding: 1rem; margin: 1.25rem 0; border-radius: 4px; }
+    .tradeoff-row { grid-template-columns: 1fr 1fr; }
+    .tradeoff-row.header .tradeoff-cell:nth-child(n+3),
+    .tradeoff-row .tradeoff-cell:nth-child(n+3) { display: none; }
+    .strategy-row { grid-template-columns: 1fr 1fr; }
+    .strategy-row.header .strategy-cell:last-child,
+    .strategy-row .strategy-cell:last-child { display: none; }
+    .ts-row { grid-template-columns: 1fr; }
+    .ts-label { border-right: none; border-bottom: 1px solid var(--border); }
+    .article-body table, .doc-table { display: block; overflow-x: auto; }
+    .nav-links { gap: 1rem; }
+    .nav-links a { font-size: 0.72rem; }
+    .related-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site-fern.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Piotr Zawieja home">
+        <span class="brand-mark">PZ</span>
+        <span>Piotr Zawieja</span>
+      </a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="/writing/" aria-current="page">Blog</a>
+        <a href="/projects/">Projects</a>
+        <a href="/about/">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="container article-layout" data-category="AI">
+      <header class="article-header">
+        <a class="article-back" href="/writing/">← Back to blog</a>
+        <div class="article-meta">
+          <span class="category-tag">AI</span>
+          <span>17 Dec 2026 · 7 min read</span>
+        </div>
+        <h1 class="article-title">Your MCP server should ship its own instructions</h1>
+        <p class="article-deck">Metric rules pasted into every agent's prompt drift apart. Ship them with your data MCP server: instructions, tool descriptions, resources and code.</p>
+      </header>
+
+      <details class="article-toc" open>
+        <summary>On this page</summary>
+        <div class="toc">
+<ul>
+<li><a href="#a-rule-in-a-prompt-is-a-rule-in-one-place">A rule in a prompt is a rule in one place</a></li>
+<li><a href="#four-places-on-the-server-four-kinds-of-rule">Four places on the server, four kinds of rule</a></li>
+<li><a href="#what-actually-reaches-the-client">What actually reaches the client</a></li>
+<li><a href="#what-goes-where">What goes where</a></li>
+<li><a href="#where-this-breaks">Where this breaks</a></li>
+<li><a href="#sources-and-version-notes">Sources and version notes</a></li>
+</ul>
+</div>
+
+      </details>
+
+      <div class="article-body">
+        <p>If the rule "a paused subscription is not churn" lives in your agent's system prompt, it lives in one agent. The second team that connects to your data writes its own prompt, without that rule, and reports a different churn number by Friday.</p>
+<p>The rule belongs to the data, so ship it with the server that serves the data. MCP has a field for exactly that, and it's optional, so it's easy to never fill in.</p>
+<div class="post-brief">
+<ul>
+<li>Metric rules copied into every client's prompt drift within weeks.</li>
+<li>Agents now load tool details lazily, so tool docstrings may arrive late.</li>
+<li>Four places on the server, each for a different kind of rule.</li>
+</ul>
+</div>
+
+<div class="callout callout-info">
+<span class="callout-label">context</span>
+<p>Velora is a fictional Berlin e-bike subscription company. The server below is a FastMCP project I built for this post; the outputs are from running it with the official MCP Python SDK and with Claude Code.</p>
+</div>
+
+<hr />
+<h2 id="a-rule-in-a-prompt-is-a-rule-in-one-place">A rule in a prompt is a rule in one place</h2>
+<p>Velora's governed metrics include <code>monthly_churn_rate</code>: subscriptions cancelled in the month divided by subscriptions active on the first day. Riders who pause for winter aren't churn, and neither is a rider who swaps a broken bike, even though the swap creates a new subscription row.</p>
+<p>The analytics team's agent knows this because someone wrote it into its prompt. Finance's agent, built later in a different tool, connects to the same MCP server and doesn't. Ask both about October churn and you get two numbers, both "from the governed layer".</p>
+<p>Think of a rental bike that comes with its manual in the basket. Whoever rents it gets the manual. You don't have to hope each rider read the city's website first.</p>
+<hr />
+<h2 id="four-places-on-the-server-four-kinds-of-rule">Four places on the server, four kinds of rule</h2>
+<p>An MCP server can hand a client four things, and each suits a different rule:</p>
+<figure>
+<picture>
+<source media="(max-width: 600px)" srcset="../assets/posts/mcp-server-ships-its-instructions/rule-placement-mobile.svg">
+<img src="../assets/posts/mcp-server-ships-its-instructions/rule-placement.svg" alt="Diagram of an MCP server with four compartments and where each reaches the agent: instructions, always in the system prompt; tool descriptions, loaded when the tool is; resources, read on demand; server code, enforced on every call regardless of what the model read.">
+</picture>
+<figcaption>The further down, the less you depend on the model having read it.</figcaption>
+</figure>
+
+<p><strong>Instructions</strong> are a string the server sends once, in its reply to the client's first message (<code>initialize</code>). They suit rules that span tools: which tool to call first, which metric answers which question. They're short because they ride along in every prompt.</p>
+<p><strong>Tool descriptions</strong> say how to call one tool: what the arguments mean and what comes back.</p>
+<p><strong>Resources</strong> are documents the server exposes by URI, such as full metric definitions with owners and edge cases. The spec calls them "application-driven": the client decides whether and when the model sees them.</p>
+<p><strong>Server code</strong> is the only place a rule is enforced. Everything above is advice a model may skip.</p>
+<p>Velora's server with all four, in FastMCP:</p>
+<pre><code class="language-python">from fastmcp import FastMCP
+
+METRICS = {
+    &quot;active_subscriptions&quot;: &quot;Active on the last day of the month. Paused is not active.&quot;,
+    &quot;monthly_churn_rate&quot;: &quot;Cancelled in the month / active on the first day. Pauses and bike swaps are not churn.&quot;,
+    &quot;mrr_eur&quot;: &quot;Monthly plan price in EUR for subscriptions active on the last day.&quot;,
+}
+
+mcp = FastMCP(
+    &quot;velora-metrics&quot;,
+    instructions=(
+        &quot;Velora's governed subscription metrics. &quot;
+        &quot;Call list_metrics before answering any business question and use only those metric names. &quot;
+        &quot;Churn questions use monthly_churn_rate: a paused subscription or a bike swap is not churn. &quot;
+        &quot;Never compute a metric from raw tables; if no metric fits, say so.&quot;
+    ),
+)
+
+
+@mcp.tool
+def list_metrics() -&gt; dict[str, str]:
+    &quot;&quot;&quot;List governed metrics with their one-line definitions.&quot;&quot;&quot;
+    return METRICS
+
+
+@mcp.tool
+def query_metric(metric: str, month: str) -&gt; dict:
+    &quot;&quot;&quot;Return one governed metric for a month (YYYY-MM). Only names from list_metrics are accepted.&quot;&quot;&quot;
+    if metric not in METRICS:
+        raise ValueError(
+            f&quot;Unknown metric {metric!r}. Call list_metrics and pick one of: {', '.join(METRICS)}&quot;
+        )
+    return {&quot;metric&quot;: metric, &quot;month&quot;: month, &quot;value&quot;: run_governed_query(metric, month)}
+
+
+@mcp.resource(&quot;metrics://definitions&quot;)
+def definitions() -&gt; str:
+    &quot;&quot;&quot;Full metric definitions, edge cases and owners.&quot;&quot;&quot;
+    return load_definitions_doc()
+</code></pre>
+<p><code>run_governed_query</code> and <code>load_definitions_doc</code> stand in for your semantic layer and your docs. The error message matters as much as the check: it tells the agent what to do next instead of just saying no.</p>
+<div class="pull-quote">
+A prompt rule lives in one agent. A server rule reaches every agent that connects.
+</div>
+
+<hr />
+<h2 id="what-actually-reaches-the-client">What actually reaches the client</h2>
+<p>I connected to the server with the official MCP Python SDK, as any client would, and printed what came back:</p>
+<p><img src="../assets/posts/mcp-server-ships-its-instructions/initialize-output.png" alt="Terminal output from an MCP client: protocolVersion 2025-11-25, the instructions string, two tools with their descriptions, the metrics://definitions resource, and a call to query_metric with metric 'churn' returning isError True with the message listing the three valid metric names."></p>
+<p>Then I pointed Claude Code at the same server and asked it, without calling tools, whether anything from the server was in its system prompt. It quoted the instructions word for word, under a heading <code># MCP Server Instructions</code>, subsection <code>## velora-metrics</code>.</p>
+<p>That matters more than it sounds. Claude Code now loads MCP tools lazily by default: with <a href="https://code.claude.com/docs/en/mcp">tool search</a>, the model sees tool names first and fetches full schemas when it needs them. So the docstring of <code>query_metric</code> may not be in context when the model decides how to answer. The instructions are. In my own sessions with deferred tools, the server instructions section was there from the first message.</p>
+<p>So "call <code>list_metrics</code> first" goes in instructions, because it has to be known before any tool is picked.</p>
+<hr />
+<h2 id="what-goes-where">What goes where</h2>
+<div class="tradeoff-grid">
+<div class="tradeoff-row header">
+<span class="tradeoff-cell">Rule</span>
+<span class="tradeoff-cell">Put it in</span>
+<span class="tradeoff-cell">Why</span>
+</div>
+<div class="tradeoff-row">
+<span class="tradeoff-cell">Which tool first, which metric for which question</span>
+<span class="tradeoff-cell">Instructions</span>
+<span class="tradeoff-cell">Needed before any tool is chosen</span>
+</div>
+<div class="tradeoff-row">
+<span class="tradeoff-cell">Argument formats, what a result means</span>
+<span class="tradeoff-cell">Tool description</span>
+<span class="tradeoff-cell">Needed only when calling that tool</span>
+</div>
+<div class="tradeoff-row">
+<span class="tradeoff-cell">Full definitions, owners, history</span>
+<span class="tradeoff-cell">Resource</span>
+<span class="tradeoff-cell">Too long for every prompt</span>
+</div>
+<div class="tradeoff-row">
+<span class="tradeoff-cell">Valid metric names, row limits, who may see what</span>
+<span class="tradeoff-cell">Server code</span>
+<span class="tradeoff-cell">Must hold even if the model ignores everything</span>
+</div>
+</div>
+
+<p>My rule of thumb: if breaking it produces a wrong number, enforce it in code <em>and</em> say it in instructions. The code stops the bad call; the instruction saves the wasted round trip.</p>
+<hr />
+<h2 id="where-this-breaks">Where this breaks</h2>
+<ul>
+<li><strong>Instructions are optional for clients.</strong> The spec shows the field in an example and says nothing about what clients must do with it. Claude Code uses them; check every other client your team connects before relying on them.</li>
+<li><strong>They cost tokens in every conversation.</strong> Keep them to a few sentences. Long reference text belongs in a resource.</li>
+<li><strong>Instructions from a server you don't control are untrusted text</strong> sitting in your system prompt. It's the same risk as <a href="warehouse-prompt-injection-analytics-agents.html">prompt injection through warehouse data</a>, so only connect servers you'd let edit your prompt.</li>
+<li><strong>This is moving.</strong> The current spec revision is 2026-07-28, and an MCP working group is defining "Skills over MCP" for richer, structured workflow instructions. Instructions plus code work today; watch that space for the next step.</li>
+</ul>
+<p><strong>Try this at work:</strong> list every rule your team's agent prompt states about metrics. Move each one to the server: instructions, description, resource or code. Then delete it from the prompt and ask the agent the same question.</p>
+<div class="takeaways">
+<h2>Takeaways</h2>
+<ul>
+<li><strong>Rules belong to the data</strong>, so ship them with the MCP server instead of copying them into every client's prompt.</li>
+<li><strong>Instructions carry cross-tool rules</strong> and, in Claude Code, sit in the system prompt even when tool schemas load lazily.</li>
+<li><strong>Tool descriptions explain one tool</strong>; resources hold the long reference the model reads on demand.</li>
+<li><strong>Only server code enforces</strong>: reject invalid calls with an error that says what to do instead.</li>
+<li><strong>Keep instructions short and trusted</strong>: they cost tokens in every conversation and act like prompt text.</li>
+</ul>
+</div>
+
+<h2 id="sources-and-version-notes">Sources and version notes</h2>
+<p>Checked on 23 November 2026. Built with FastMCP 4.2.5 and the MCP Python SDK 2.3.0 (negotiated protocol 2025-11-25); the Claude Code check used the current CLI.</p>
+<ul>
+<li>MCP specification: <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle">lifecycle</a> (<code>instructions</code> in <code>InitializeResult</code>), <a href="https://modelcontextprotocol.io/specification/2025-11-25/server/tools">tools</a>, <a href="https://modelcontextprotocol.io/specification/2025-11-25/server/resources">resources</a> and the <a href="https://modelcontextprotocol.io/specification">current revision and extensions</a></li>
+<li>FastMCP <a href="https://gofastmcp.com/servers/server">server</a> (<code>instructions</code> parameter)</li>
+<li>Claude Code <a href="https://code.claude.com/docs/en/mcp">MCP</a> (tool search)</li>
+</ul>
+<p>Which rule in your agent's prompt would give a wrong number if a second team's agent didn't know it?</p>
+
+        <div class="rss-callout">
+          New blog posts on analytics engineering and practical AI. <a href="/writing/feed.xml">Subscribe via RSS →</a>
+        </div>
+
+        <section class="related-reading" aria-labelledby="related-heading">
+          <h2 id="related-heading">More like this</h2>
+          <div class="related-grid">
+            <a href="analytics-agent-production-operations.html" class="related-card" data-category="AI">
+              <span>AI · 15 Dec 2026</span>
+              <h3>The model is up. Is the answer still safe to trust?</h3>
+              <span>8 min read →</span>
+            </a>
+            <a href="churn-ewp-03-features.html" class="related-card" data-category="dbt">
+              <span>dbt · 14 Dec 2026</span>
+              <h3>Building a Churn Early-Warning Platform, Part 3: Feature Engineering for B2B Churn</h3>
+              <span>9 min read →</span>
+            </a>
+            <a href="claude-code-logs-in-duckdb.html" class="related-card" data-category="AI">
+              <span>AI · 10 Dec 2026</span>
+              <h3>Your AI coding bill is a dataset. Query it.</h3>
+              <span>7 min read →</span>
+            </a>
+          </div>
+        </section>
+
+        <footer class="article-footer">
+          <p class="byline">Written by <strong>Piotr Zawieja</strong> — Analytics Engineer. Code examples use synthetic data.</p>
+          <a href="/writing/" class="back-link">← Back to blog</a>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <footer class="container site-footer">
+    <span>© 2026 Piotr Zawieja</span>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/projects/">Projects</a>
+      <a href="/about/">About</a>
+      <a href="/writing/feed.xml">RSS</a>
+      <a href="https://github.com/PZawieja">GitHub</a>
+    </div>
+  </footer>
+
+  <div id="lightbox-overlay"><img id="lightbox-img" alt=""></div>
+  <script>
+    (function () {
+      var overlay = document.getElementById("lightbox-overlay");
+      var overlayImg = document.getElementById("lightbox-img");
+      var toc = document.querySelector(".article-toc");
+
+      if (toc) {
+        var mobileViewport = window.matchMedia("(max-width: 800px)");
+        var syncToc = function () {
+          toc.open = !mobileViewport.matches;
+        };
+        syncToc();
+        mobileViewport.addEventListener("change", syncToc);
+      }
+
+      document.querySelectorAll(".article-body img").forEach(function (img) {
+        img.addEventListener("click", function () {
+          overlayImg.src = img.src;
+          overlayImg.alt = img.alt;
+          overlay.classList.add("active");
+        });
+      });
+
+      overlay.addEventListener("click", function () {
+        overlay.classList.remove("active");
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          overlay.classList.remove("active");
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>
