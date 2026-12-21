@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks — Piotr Zawieja</title>
+<meta name="description" content="How to turn 8 signals into one auditable score, route the right alerts to CSMs, and track how long accounts have been at risk — not just where they are now.">
+<meta property="og:title" content="Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks">
+<meta property="og:description" content="How to turn 8 signals into one auditable score, route the right alerts to CSMs, and track how long accounts have been at risk — not just where they are now.">
+<meta property="og:url" content="https://goldlayer.dev/writing/churn-ewp-04-scoring.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://goldlayer.dev/og-default.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="Piotr Zawieja — Blog" href="https://goldlayer.dev/writing/feed.xml">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0d0d0f;
+    --surface: #141417;
+    --border:  #232328;
+    --accent:  #e8d5b0;
+    --accent2: #c8a96e;
+    --text:    #d4d0c8;
+    --muted:   #7a7870;
+    --dim:     #4a4844;
+    --white:   #f0ece4;
+    --mono:    'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    --sans:    'Inter', system-ui, -apple-system, sans-serif;
+    --serif:   'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --max:     680px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Nav ──────────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(13,13,15,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  nav .inner {
+    max-width: 860px; margin: 0 auto; padding: 0 1.5rem;
+    height: 52px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .nav-brand { display: flex; align-items: center; gap: 0.55rem; font-family: var(--mono); font-size: 0.8rem; color: var(--accent2); }
+  .nav-brand a { display: flex; align-items: center; gap: 0.55rem; color: inherit; text-decoration: none; }
+  .nav-logo { width: 22px; height: 22px; flex-shrink: 0; }
+  .nav-back { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+  .nav-back:hover { color: var(--accent); }
+
+  /* ─── Article layout ───────────────────────────────────────── */
+  .article-wrap { max-width: var(--max); margin: 0 auto; padding: 6rem 1.5rem 5rem; }
+
+  /* ─── Header ───────────────────────────────────────────────── */
+  .article-meta { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+  .meta-tag {
+    font-family: var(--mono); font-size: 0.68rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); background: rgba(200,169,110,0.08);
+    border: 1px solid rgba(200,169,110,0.2);
+    padding: 0.2rem 0.6rem; border-radius: 3px;
+  }
+
+  .meta-date { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); }
+
+  .article-title {
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    line-height: 1.15; letter-spacing: -0.02em;
+    color: var(--white); margin-bottom: 1.5rem;
+  }
+
+  .article-lede {
+    font-size: 1.05rem; color: var(--muted);
+    line-height: 1.7; margin-bottom: 2rem;
+    padding-bottom: 2rem; border-bottom: 1px solid var(--border);
+  }
+
+  /* ─── Body ─────────────────────────────────────────────────── */
+  .article-body { font-size: 1rem; line-height: 1.8; }
+
+  .article-body p { margin-bottom: 1.3rem; color: var(--text); }
+
+  .article-body h2 {
+    font-family: var(--serif); font-size: 1.45rem; font-weight: 700;
+    color: var(--white); letter-spacing: -0.02em;
+    margin: 2.5rem 0 1rem;
+  }
+
+  .article-body h3 {
+    font-family: var(--sans); font-size: 1rem; font-weight: 600;
+    color: var(--white); margin: 2rem 0 0.75rem;
+  }
+
+  .article-body strong { color: var(--white); font-weight: 600; }
+
+  .article-body a { color: var(--accent); text-decoration: underline; text-decoration-color: rgba(232,213,176,0.3); }
+  .article-body a:hover { color: var(--white); }
+
+  .article-body hr {
+    border: none; border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* ─── Screenshots ──────────────────────────────────────────── */
+  .article-body img {
+    max-width: 100%; display: block;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 1.75rem 0;
+    cursor: zoom-in;
+  }
+
+  .article-body figure { margin: 1.75rem 0; }
+  .article-body figure img { margin: 0 0 0.6rem; }
+  .article-body figcaption {
+    font-size: 0.78rem; color: var(--dim); text-align: center;
+  }
+
+  #lightbox-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(13,13,15,0.94);
+    display: none; align-items: center; justify-content: center;
+    padding: 3rem 1.5rem; cursor: zoom-out;
+  }
+  #lightbox-overlay.active { display: flex; }
+  #lightbox-overlay img {
+    max-width: 100%; max-height: 100%;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 0;
+  }
+
+  /* ─── Code ─────────────────────────────────────────────────── */
+  .article-body code {
+    font-family: var(--mono); font-size: 0.85em;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--accent); border-radius: 3px;
+    padding: 0.1em 0.4em;
+  }
+
+  .article-body pre {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0; overflow-x: auto;
+  }
+
+  .article-body pre code {
+    background: none; border: none; padding: 0;
+    color: var(--text); font-size: 0.82rem; line-height: 1.6;
+  }
+
+  .article-body pre .comment { color: var(--dim); }
+  .article-body pre .keyword { color: var(--accent2); }
+  .article-body pre .string  { color: var(--accent); }
+  .article-body pre .tag     { color: var(--muted); }
+
+  /* ─── Lists ────────────────────────────────────────────────── */
+  .article-body ul {
+    list-style: none; margin: 1rem 0 1.3rem; padding: 0;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+
+  .article-body ul li { padding-left: 1.25rem; position: relative; }
+  .article-body ul li::before {
+    content: '—'; position: absolute; left: 0;
+    color: var(--accent2); font-family: var(--mono); font-size: 0.8em;
+  }
+
+  /* ─── Comparison grids (tradeoff-grid / strategy-grid) ────── */
+  .tradeoff-grid, .strategy-grid {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .tradeoff-row, .strategy-row {
+    display: grid;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .tradeoff-row { grid-template-columns: repeat(4, 1fr); }
+  .strategy-row { grid-template-columns: repeat(3, 1fr); }
+
+  .tradeoff-row:last-child, .strategy-row:last-child { border-bottom: none; }
+
+  .tradeoff-row.header, .strategy-row.header {
+    background: var(--surface);
+  }
+
+  .tradeoff-row.header .tradeoff-cell,
+  .strategy-row.header .strategy-cell {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  .tradeoff-cell, .strategy-cell {
+    padding: 0.7rem 0.9rem;
+    border-right: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .tradeoff-cell:last-child, .strategy-cell:last-child { border-right: none; }
+
+  /* ─── Timestamp definition block (ts-block) ────────────────── */
+  .ts-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .ts-row {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .ts-row:last-child { border-bottom: none; }
+
+  .ts-label {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent2);
+    padding: 0.75rem 1rem;
+    border-right: 1px solid var(--border);
+    background: rgba(200,169,110,0.04);
+  }
+
+  .ts-desc {
+    padding: 0.75rem 1rem;
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ─── doc-table / generic article tables ───────────────────── */
+  .article-body table, .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .article-body th, .doc-table th {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 0.6rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .article-body td, .doc-table td {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* ─── Post brief (2-3 bullets right after the opening hook) ─ */
+  .post-brief {
+    border-left: 2px solid var(--accent2);
+    padding: 0.15rem 0 0.15rem 1.25rem;
+    margin: 1.5rem 0 2.25rem;
+  }
+
+  .post-brief ul { margin: 0 !important; padding-left: 0 !important; gap: 0.45rem !important; }
+
+  .post-brief ul li {
+    color: var(--white); font-size: 1.02rem; line-height: 1.5;
+    padding-left: 1.1rem !important;
+  }
+
+  .post-brief ul li::before { content: '›' !important; font-size: 1em !important; }
+
+  /* ─── Takeaways ────────────────────────────────────────────── */
+  .takeaways {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px; padding: 1.5rem 1.5rem 1.5rem 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .takeaways h2 {
+    font-size: 0.75rem !important; font-family: var(--mono) !important;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2) !important; margin: 0 0 1rem !important;
+  }
+
+  .takeaways ul { margin: 0 !important; }
+
+  .takeaways ul li { color: var(--text); font-size: 0.92rem; }
+
+  /* ─── Decision tree (quick "if X, do Y" reference) ─────────── */
+  .decision-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px;
+    margin: 2rem 0;
+    overflow: hidden;
+  }
+
+  .decision-tree-title {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 1.1rem 1.25rem 0.6rem;
+  }
+
+  .decision-step {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 0.5rem 0.9rem;
+    padding: 0.7rem 1.25rem;
+    border-top: 1px solid var(--border);
+    align-items: baseline;
+  }
+
+  .decision-step:first-of-type { border-top: none; }
+
+  .decision-q {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--white);
+    line-height: 1.5;
+  }
+
+  .decision-a { font-size: 0.9rem; color: var(--text); line-height: 1.55; }
+  .decision-a strong { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .decision-step { grid-template-columns: 1fr; gap: 0.25rem; }
+  }
+
+  /* ─── Related articles ─────────────────────────────────────── */
+  .related-section {
+    margin-top: 3rem; padding-top: 2.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .related-label {
+    font-family: var(--mono); font-size: 0.7rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 1rem;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .related-card {
+    display: block; padding: 1rem 1.1rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; text-decoration: none;
+    transition: border-color 0.15s;
+  }
+
+  .related-card:hover { border-color: var(--accent2); }
+  .related-card:hover .related-title { color: var(--accent); }
+
+  .related-tag {
+    font-family: var(--mono); font-size: 0.62rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 0.4rem; display: block;
+  }
+
+  .related-title {
+    font-size: 0.88rem; font-weight: 600;
+    color: var(--white); line-height: 1.35;
+    transition: color 0.15s; margin-bottom: 0.3rem;
+  }
+
+  .related-date {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--dim);
+  }
+
+  /* ─── RSS nudge ────────────────────────────────────────────── */
+  .rss-nudge {
+    margin-top: 2rem; padding: 1rem 1.25rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 0.85rem; color: var(--muted);
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+
+  .rss-nudge a { color: var(--accent2); text-decoration: none; font-family: var(--mono); font-size: 0.78rem; }
+  .rss-nudge a:hover { color: var(--accent); }
+
+  /* ─── Pull quote ───────────────────────────────────────────── */
+  .pull-quote {
+    border-left: 3px solid var(--accent2);
+    padding: 0.9rem 1.5rem;
+    margin: 2rem 0;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    color: var(--white);
+    line-height: 1.55;
+    font-style: italic;
+  }
+
+  /* ─── Callout boxes ────────────────────────────────────────── */
+  .callout {
+    border-radius: 6px;
+    padding: 1.1rem 1.4rem;
+    margin: 1.75rem 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    border: 1px solid var(--border);
+  }
+
+  .callout-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .callout p { margin-bottom: 0; color: var(--text); }
+
+  .callout-tip    { background: rgba(109,184,122,0.06); border-color: rgba(109,184,122,0.3); }
+  .callout-tip    .callout-label { color: #6db87a; }
+
+  .callout-warn   { background: rgba(200,169,110,0.06); border-color: rgba(200,169,110,0.3); }
+  .callout-warn   .callout-label { color: var(--accent2); }
+
+  .callout-info   { background: rgba(142,207,240,0.06); border-color: rgba(142,207,240,0.3); }
+  .callout-info   .callout-label { color: #8ecff0; }
+
+  /* ─── Byline ───────────────────────────────────────────────── */
+  .article-footer {
+    margin-top: 3rem; padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+
+  .byline { font-size: 0.85rem; color: var(--muted); }
+  .byline strong { color: var(--white); }
+
+  .back-link {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); text-decoration: none;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--accent); }
+
+  /* ─── Nav links ────────────────────────────────────────────── */
+  .nav-links {
+    display: flex; gap: 1.5rem; list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); letter-spacing: 0.06em;
+    text-transform: lowercase; text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ─── Mobile ───────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .article-wrap { padding: 5rem 1.25rem 4rem; }
+    .article-body pre { padding: 1rem; margin: 1.25rem 0; border-radius: 4px; }
+    .tradeoff-row { grid-template-columns: 1fr 1fr; }
+    .tradeoff-row.header .tradeoff-cell:nth-child(n+3),
+    .tradeoff-row .tradeoff-cell:nth-child(n+3) { display: none; }
+    .strategy-row { grid-template-columns: 1fr 1fr; }
+    .strategy-row.header .strategy-cell:last-child,
+    .strategy-row .strategy-cell:last-child { display: none; }
+    .ts-row { grid-template-columns: 1fr; }
+    .ts-label { border-right: none; border-bottom: 1px solid var(--border); }
+    .article-body table, .doc-table { display: block; overflow-x: auto; }
+    .nav-links { gap: 1rem; }
+    .nav-links a { font-size: 0.72rem; }
+    .related-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site-fern.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Piotr Zawieja home">
+        <span class="brand-mark">PZ</span>
+        <span>Piotr Zawieja</span>
+      </a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="/writing/" aria-current="page">Blog</a>
+        <a href="/projects/">Projects</a>
+        <a href="/about/">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="container article-layout" data-category="dbt">
+      <header class="article-header">
+        <a class="article-back" href="/writing/">← Back to blog</a>
+        <div class="article-meta">
+          <span class="category-tag">dbt</span>
+          <span>21 Dec 2026 · 11 min read</span>
+        </div>
+        <h1 class="article-title">Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks</h1>
+        <p class="article-deck">How to turn 8 signals into one auditable score, route the right alerts to CSMs, and track how long accounts have been at risk — not just where they are now.</p>
+      </header>
+
+      <details class="article-toc" open>
+        <summary>On this page</summary>
+        <div class="toc">
+<ul>
+<li><a href="#the-two-level-aggregation-pattern">The two-level aggregation pattern</a></li>
+<li><a href="#the-clamping-pattern">The clamping pattern</a></li>
+<li><a href="#top_risk_driver-routing-without-expertise">top_risk_driver: routing without expertise</a></li>
+<li><a href="#alert_priority-four-levels-not-two">alert_priority: four levels, not two</a></li>
+<li><a href="#the-problem-with-a-stateless-weekly-score">The problem with a stateless weekly score</a></li>
+<li><a href="#scd2-snapshots">SCD2 snapshots</a></li>
+<li><a href="#consecutive_high_weeks-and-first_alerted_at">consecutive_high_weeks and first_alerted_at</a></li>
+<li><a href="#the-pipeline-ordering-trap">The pipeline ordering trap</a></li>
+<li><a href="#check-vs-timestamp-strategy">check vs timestamp strategy</a></li>
+</ul>
+</div>
+
+      </details>
+
+      <div class="article-body">
+        <p>If a product manager can't argue with your churn score in a meeting, nobody will act on it.</p>
+<p>That is the bar I set for version one. Every number traceable. Every weight arguable. "Why is this account HIGH?" gets a three-sentence answer, and nobody has to call a data engineer into the room to give it.</p>
+<div class="post-brief">
+<ul>
+<li>A churn score nobody can explain is a score nobody uses.</li>
+<li>Weekly scores forget how long an account has been in trouble.</li>
+<li>Auditable sub-scores, one routing column and snapshots solve both.</li>
+</ul>
+</div>
+
+<div class="callout callout-info">
+<span class="callout-label">series</span>
+<p>Part 4 of <em>Building a Churn Early-Warning Platform</em>: Part 1: Architecture before SQL · Part 2: The account × week spine · Part 3: Feature engineering · Part 4: Scoring, alerts & history (this post) · Part 5: One file, no server · Part 6: When the ML model disagrees</p>
+<p>Code: <a href="https://github.com/PZawieja/churn-early-warning-platform">github.com/PZawieja/churn-early-warning-platform</a></p>
+</div>
+
+<p>This post is how I built the scoring to clear that bar on day 1 and still swap in ML on day 90.</p>
+<hr />
+<h2 id="the-two-level-aggregation-pattern">The two-level aggregation pattern</h2>
+<p>The temptation when building a scoring model is to go straight from raw signals to a weighted final score. Eight inputs, one formula, done. The problem: when the formula is wrong (and it will be, at least partially), you can't tell which signal is responsible without recomputing everything.</p>
+<p>Two levels of aggregation solve this:</p>
+<ol>
+<li><strong>Sub-scores:</strong> each raw signal scaled independently to 0–100</li>
+<li><strong>Component averages:</strong> sub-scores averaged within usage, commercial, and support</li>
+<li><strong>Weighted final:</strong> component averages combined at 45/30/25</li>
+</ol>
+<pre><code class="language-sql">-- sub-score: each signal scaled 0-100
+greatest(0, least(100,
+    case
+        when usage_trend_pct &lt; -0.50 then 100
+        when usage_trend_pct &lt; -0.25 then 75
+        when usage_trend_pct &lt; 0     then 40
+        else 0
+    end
+)) as usage_trend_score,
+
+-- component average
+(usage_trend_score + active_user_ratio_score + feature_breadth_score + recency_score) / 4.0
+    as usage_component,
+
+-- weighted final
+(usage_component * 0.45) + (commercial_component * 0.30) + (support_component * 0.25)
+    as risk_score
+</code></pre>
+<p>The blast radius of any change is now bounded. Adjusting the WAU trend thresholds changes <code>usage_trend_score</code>, which changes <code>usage_component</code>, which changes <code>risk_score</code>, and leaves every commercial and support formula completely untouched. Adjusting the 45/30/25 weights changes only the final line. Each layer absorbs one type of change and passes through the rest.</p>
+<p>You will learn things about your data that break your first formula. This structure is what lets you fix one piece at a time.</p>
+<hr />
+<h2 id="the-clamping-pattern">The clamping pattern</h2>
+<p><code>greatest(0, least(100, raw_score))</code> around every sub-score isn't defensive programming for its own sake. It's a contract.</p>
+<p>Scoring formulas get iterated. The thresholds that seemed reasonable at design time get tuned after the first few weeks of live data. New signals get added. A formula that was safely bounded at implementation can drift outside 0–100 after a weight change without anyone noticing, until the component average is 140 and the final score is 93 when it should be 72.</p>
+<p>Clamping once at the sub-score level means components and final scores are always in range. No guards needed at the aggregation layers. The invariant holds regardless of what happens to individual signal formulas during iteration.</p>
+<hr />
+<h2 id="top_risk_driver-routing-without-expertise">top_risk_driver: routing without expertise</h2>
+<p>A CSM receiving an alert with <code>risk_score: 64</code> and eight signal values needs to make a decision: what kind of conversation is this? They shouldn't have to parse the numbers to figure that out.</p>
+<p><code>top_risk_driver</code> answers it:</p>
+<pre><code class="language-sql">case
+    when usage_component &gt;= greatest(commercial_component, support_component) then 'usage'
+    when commercial_component &gt;= support_component then 'commercial'
+    else 'support'
+end as top_risk_driver
+</code></pre>
+<div class="pull-quote">Same MEDIUM tier, different playbook. top_risk_driver is the column that routes a CSM to the right conversation without requiring them to be a data analyst.</div>
+
+<p>acc_002 and acc_011 both score MEDIUM this week. acc_002's top driver is commercial: 16 days to renewal, 15% seat utilization. That's a contract conversation: what does the account need to sign? acc_011's top driver is usage: 86% WAU drop, one feature used. That's a re-engagement conversation: who's the internal champion, what changed, can we run a training session?</p>
+<p>The CSM for acc_002 shows up with a renewal offer ready. The CSM for acc_011 shows up with a product adoption playbook. Without <code>top_risk_driver</code>, both show up having read the same eight numbers and drawn their own conclusions. Some of those conclusions will be right.</p>
+<hr />
+<h2 id="alert_priority-four-levels-not-two">alert_priority: four levels, not two</h2>
+<p>HIGH and LOW is too coarse for a real CSM queue. "Everything is HIGH" produces alert fatigue. "Only confirmed-critical accounts get through" misses the MEDIUM accounts that were about to renew.</p>
+<p>Four tiers:</p>
+<div class="ts-block">
+<div class="ts-row">
+<span class="ts-label">① CRITICAL</span>
+<span class="ts-desc">HIGH risk + ≤14 days to renewal. Call today. This account has crossed the health threshold and has almost no time left in the intervention window.</span>
+</div>
+<div class="ts-row">
+<span class="ts-label">② URGENT</span>
+<span class="ts-desc">HIGH risk + ≤30 days. This week. Still enough time for one meaningful touchpoint before the renewal decision solidifies.</span>
+</div>
+<div class="ts-row">
+<span class="ts-label">③ HIGH</span>
+<span class="ts-desc">All other HIGH accounts. In the queue, no immediate deadline — but these are accounts trending in the wrong direction and should be on the CSM's radar.</span>
+</div>
+<div class="ts-row">
+<span class="ts-label">④ WATCH</span>
+<span class="ts-desc">MEDIUM risk + ≤90 days to renewal. The highest-ROI segment for proactive outreach: not yet high-risk, but the renewal window is closing. Waiting for these to go HIGH loses the intervention advantage.</span>
+</div>
+</div>
+
+<p>The WATCH tier is the one most systems miss. An account at MEDIUM risk with 60 days to renewal is still actionable. A well-timed QBR, expanded onboarding, or usage review can change the trajectory. Waiting until it crosses HIGH at day 25 leaves almost no room.</p>
+<p>The scoring output against the seed data:</p>
+<table>
+<thead>
+<tr>
+<th>account_id</th>
+<th>usage_score</th>
+<th>commercial_score</th>
+<th>support_score</th>
+<th>risk_score</th>
+<th>risk_tier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>acc_002</td>
+<td>60.0</td>
+<td>78.0</td>
+<td>20.0</td>
+<td>64.0</td>
+<td>MEDIUM</td>
+</tr>
+<tr>
+<td>acc_011</td>
+<td>76.0</td>
+<td>35.0</td>
+<td>15.0</td>
+<td>55.0</td>
+<td>MEDIUM</td>
+</tr>
+<tr>
+<td>acc_009</td>
+<td>25.0</td>
+<td>80.0</td>
+<td>10.0</td>
+<td>46.3</td>
+<td>MEDIUM</td>
+</tr>
+<tr>
+<td>acc_001</td>
+<td>8.0</td>
+<td>12.0</td>
+<td>0.0</td>
+<td>8.1</td>
+<td>LOW</td>
+</tr>
+</tbody>
+</table>
+<p>And the audit trail for acc_002, where every number traces back to a business rule:</p>
+<table>
+<thead>
+<tr>
+<th>component</th>
+<th>sub-scores</th>
+<th>component score</th>
+<th>weight</th>
+<th>contribution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Usage</td>
+<td>trend 75 + utilization 65 + breadth 40 + recency 0</td>
+<td>45.0</td>
+<td>×0.45</td>
+<td>20.3</td>
+</tr>
+<tr>
+<td>Commercial</td>
+<td>renewal 90 + seat util 90 + payment 0 + downgrade 0</td>
+<td>45.0</td>
+<td>×0.30</td>
+<td>13.5</td>
+</tr>
+<tr>
+<td>Support</td>
+<td>P1P2 35 + open 20 + resolution 0</td>
+<td>18.3</td>
+<td>×0.25</td>
+<td>4.6</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td><strong>risk_score</strong></td>
+<td><strong>38.3</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Any PM can point to any cell and ask "why is this 90?" The answer is always a business rule, not a black box. That's the property that earns trust before you earn the right to ask stakeholders to trust a model they can't see inside.</p>
+<p>The alert queue this week against the seed data has one account:</p>
+<table>
+<thead>
+<tr>
+<th>account_id</th>
+<th>plan</th>
+<th>mrr</th>
+<th>days_to_renewal</th>
+<th>risk_score</th>
+<th>alert_priority</th>
+<th>top_risk_driver</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>acc_002</td>
+<td>growth</td>
+<td>$1,200</td>
+<td>16</td>
+<td>64</td>
+<td>4 — WATCH</td>
+<td>usage</td>
+</tr>
+</tbody>
+</table>
+<p>Renewal in 16 days, usage down 51%, 3 of 20 seats active. The model flagged exactly the right account.</p>
+<hr />
+<h2 id="the-problem-with-a-stateless-weekly-score">The problem with a stateless weekly score</h2>
+<p>The score tells you where an account is. It does not tell you how long it's been there.</p>
+<p>An account that crossed into HIGH this week and an account that's been HIGH for six consecutive weeks look identical in a weekly scoring model. Both are "HIGH." But they are completely different CSM situations. Week 1 HIGH gets a discovery call: find out what changed, and whether it's a blip or a trend. Week 6 HIGH gets a save conversation. The trajectory is clear, the window is closing, and the only question left is what it takes to keep the account.</p>
+<p>A weekly score can't distinguish them. A snapshot can.</p>
+<div class="pull-quote">A CSM seeing HIGH for the first time will open a discovery conversation. One calling an account that's been HIGH for 6 weeks will skip discovery and go straight to the save offer. The snapshot is what tells them which script to run.</div>
+
+<hr />
+<h2 id="scd2-snapshots">SCD2 snapshots</h2>
+<p>dbt snapshots implement Slowly Changing Dimension Type 2 (SCD2), a pattern for tracking how a row's attributes change over time. When a tracked column changes, the old row closes (gets a <code>dbt_valid_to</code> timestamp) and a new row opens (with <code>dbt_valid_to IS NULL</code>). The active record is always the one where <code>dbt_valid_to IS NULL</code>.</p>
+<p>The snapshot here uses the <code>check</code> strategy on <code>risk_tier</code> and <code>risk_score</code>:</p>
+<pre><code class="language-sql">{% snapshot snp_churn_risk_scores %}
+{{
+    config(
+        target_schema='snapshots',
+        unique_key='account_id',
+        strategy='check',
+        check_cols=['risk_tier', 'risk_score'],
+        invalidate_hard_deletes=True,
+    )
+}}
+select * from {{ ref('mart_churn_risk_scores') }}
+{% endsnapshot %}
+</code></pre>
+<p>After three weekly runs, acc_002's snapshot history looks like this:</p>
+<table>
+<thead>
+<tr>
+<th>account_id</th>
+<th>risk_tier</th>
+<th>risk_score</th>
+<th>dbt_valid_from</th>
+<th>dbt_valid_to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>acc_002</td>
+<td>MEDIUM</td>
+<td>63.8</td>
+<td>2026-06-22 19:04</td>
+<td>2026-06-29 19:04</td>
+</tr>
+<tr>
+<td>acc_002</td>
+<td>HIGH</td>
+<td>74.2</td>
+<td>2026-06-29 19:04</td>
+<td>2026-07-06 19:04</td>
+</tr>
+<tr>
+<td>acc_002</td>
+<td>HIGH</td>
+<td>76.1</td>
+<td>2026-07-06 19:04</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td>acc_011</td>
+<td>LOW</td>
+<td>26.1</td>
+<td>2026-06-22 19:04</td>
+<td>NULL</td>
+</tr>
+</tbody>
+</table>
+<p>acc_002 was MEDIUM, crossed into HIGH on Jun 29, stayed HIGH through Jul 6. The old rows are closed, the current row is open. Two HIGH records → two consecutive weeks at HIGH risk.</p>
+<p><code>invalidate_hard_deletes=True</code> closes rows for accounts that disappear from <code>mart_churn_risk_scores</code>, so accounts that churned or were deactivated don't leave orphan open records in the snapshot.</p>
+<div class="callout callout-tip">
+<span class="callout-label">tip</span>
+<p>The snapshot targets <code>target_schema</code> defined inside the snapshot block, not <code>+schema</code> from <code>dbt_project.yml</code>. If your snapshot ends up in the wrong schema, that's the mismatch to fix.</p>
+</div>
+
+<hr />
+<h2 id="consecutive_high_weeks-and-first_alerted_at">consecutive_high_weeks and first_alerted_at</h2>
+<p>Two derived columns join from the snapshot into <code>mart_churn_alerts</code>:</p>
+<pre><code class="language-sql">-- consecutive weeks at HIGH risk
+datediff('week', snp.dbt_valid_from::date, current_date) + 1
+    as consecutive_high_weeks
+
+-- date of first HIGH alert
+min(snp.dbt_valid_from::date) over (partition by snp.account_id)
+    as first_alerted_at
+</code></pre>
+<p><code>consecutive_high_weeks</code> reads from the active HIGH record (<code>risk_tier = 'HIGH'</code> and <code>dbt_valid_to IS NULL</code>). It resets naturally when an account drops out of HIGH and re-enters: the new record has a fresh <code>dbt_valid_from</code>, so the streak starts from 1 again. No manual reset logic needed; the SCD2 pattern handles it.</p>
+<p><code>first_alerted_at</code> is the earliest <code>dbt_valid_from</code> across all HIGH records for the account. It distinguishes a new risk from a chronic one. An account that's been HIGH for six weeks and first alerted three months ago is a very different situation from one that just crossed the threshold.</p>
+<p>The final alert for this week:</p>
+<table>
+<thead>
+<tr>
+<th>account_id</th>
+<th>risk_tier</th>
+<th>alert_priority</th>
+<th>consecutive_high_weeks</th>
+<th>first_alerted_at</th>
+<th>days_to_renewal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>acc_002</td>
+<td>HIGH</td>
+<td>2 — URGENT</td>
+<td>2</td>
+<td>2026-06-29</td>
+<td>9</td>
+</tr>
+</tbody>
+</table>
+<p>Week 2 of HIGH, 9 days to renewal. This is the call that can't wait.</p>
+<hr />
+<h2 id="the-pipeline-ordering-trap">The pipeline ordering trap</h2>
+<p><code>dbt snapshot</code> is not included in <code>dbt run</code> or <code>dbt build</code>. It must be called explicitly, and it must run before any downstream model that joins to the snapshot.</p>
+<pre><code class="language-bash">dbt seed
+dbt run
+dbt snapshot          # must come before mart_churn_alerts
+dbt run --select mart_churn_alerts
+dbt test
+</code></pre>
+<p><code>mart_churn_alerts</code> joins the snapshot to compute <code>consecutive_high_weeks</code> and <code>first_alerted_at</code>. If snapshot runs after the mart, the mart reads the previous week's snapshot state. The numbers are wrong and nothing errors. You just get quietly stale data.</p>
+<div class="callout callout-warn">
+<span class="callout-label">watch out</span>
+<p>The first snapshot run sets <code>dbt_valid_from = now()</code> for all records. Every HIGH account gets <code>consecutive_high_weeks = 1</code> regardless of actual history. The streak calculation becomes meaningful from week 2 onward. If you need to backfill history, you'll need to reconstruct it from your event log. The snapshot only tracks from the point you start running it.</p>
+</div>
+
+<hr />
+<h2 id="check-vs-timestamp-strategy">check vs timestamp strategy</h2>
+<p>The <code>check</code> strategy compares named column values on each run. Any row where <code>risk_tier</code> or <code>risk_score</code> changed since the last snapshot run gets a new history record. It works without an <code>updated_at</code> column, which <code>mart_churn_risk_scores</code> doesn't have.</p>
+<p>The <code>timestamp</code> strategy is more efficient at scale: it only processes rows where a specified <code>updated_at</code> column changed, rather than comparing field values for every row. If you add an <code>updated_at</code> column to the mart in production (which is worth doing), switch to timestamp. The history semantics stay the same; the performance at 100k+ accounts is meaningfully better.</p>
+<div class="callout callout-info">
+<span class="callout-label">context</span>
+<p><code>greatest()</code> tie-breaking in <code>top_risk_driver</code> is left-to-right: usage beats commercial beats support when scores are equal. That ordering is deterministic but may not match your business priority. If your CS team treats support escalation as always-top-priority, encode that explicitly in the CASE WHEN rather than relying on the implicit ordering.</p>
+</div>
+
+<hr />
+<p>The scoring and alert pipeline is done. Part 5 puts it in front of CSMs with no BI tool, no server and no credentials: a single HTML file they open on their laptop.</p>
+<div class="takeaways">
+<h2>Takeaways</h2>
+<ul>
+<li><strong>Two-level aggregation isolates change blast radius.</strong> Sub-scores → components → final means a formula change affects exactly one layer and propagates cleanly upward without touching adjacent signals.</li>
+<li><strong>Clamp sub-scores, not finals.</strong> <code>greatest(0, least(100, ...))</code> at the sub-score level means components and the final score are always in range — no guards needed at aggregation layers regardless of what formula iteration does to individual signals.</li>
+<li><strong>top_risk_driver routes the conversation, not just the account.</strong> Same risk tier, different playbook. The column tells the CSM which script to run without requiring them to parse a scorecard.</li>
+<li><strong>dbt snapshot is not part of dbt run.</strong> Call it explicitly, and call it before any downstream model that reads from it. Silent stale data is harder to debug than an explicit pipeline error.</li>
+<li><strong>consecutive_high_weeks is a streak counter, not a cumulative count.</strong> It resets when an account exits and re-enters HIGH — new dbt_valid_from, fresh streak. That reset is the feature: a re-entry after improvement is a different conversation than unbroken deterioration.</li>
+</ul>
+</div>
+
+        <div class="rss-callout">
+          New blog posts on analytics engineering and practical AI. <a href="/writing/feed.xml">Subscribe via RSS →</a>
+        </div>
+
+        <section class="related-reading" aria-labelledby="related-heading">
+          <h2 id="related-heading">More like this</h2>
+          <div class="related-grid">
+            <a href="churn-ewp-03-features.html" class="related-card" data-category="dbt">
+              <span>dbt · 14 Dec 2026</span>
+              <h3>Building a Churn Early-Warning Platform, Part 3: Feature Engineering for B2B Churn</h3>
+              <span>9 min read →</span>
+            </a>
+            <a href="dbt-incremental-predicate-needs-sorted-table.html" class="related-card" data-category="dbt">
+              <span>dbt · 11 Dec 2026</span>
+              <h3>One SELECT DISTINCT switched off my incremental predicate</h3>
+              <span>6 min read →</span>
+            </a>
+            <a href="agent-written-dbt-models-test-the-rows.html" class="related-card" data-category="dbt">
+              <span>dbt · 8 Dec 2026</span>
+              <h3>The agent rewrote your dbt model. Review the rows, not the SQL</h3>
+              <span>7 min read →</span>
+            </a>
+          </div>
+        </section>
+
+        <footer class="article-footer">
+          <p class="byline">Written by <strong>Piotr Zawieja</strong> — Analytics Engineer. Code examples use synthetic data.</p>
+          <a href="/writing/" class="back-link">← Back to blog</a>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <footer class="container site-footer">
+    <span>© 2026 Piotr Zawieja</span>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/projects/">Projects</a>
+      <a href="/about/">About</a>
+      <a href="/writing/feed.xml">RSS</a>
+      <a href="https://github.com/PZawieja">GitHub</a>
+    </div>
+  </footer>
+
+  <div id="lightbox-overlay"><img id="lightbox-img" alt=""></div>
+  <script>
+    (function () {
+      var overlay = document.getElementById("lightbox-overlay");
+      var overlayImg = document.getElementById("lightbox-img");
+      var toc = document.querySelector(".article-toc");
+
+      if (toc) {
+        var mobileViewport = window.matchMedia("(max-width: 800px)");
+        var syncToc = function () {
+          toc.open = !mobileViewport.matches;
+        };
+        syncToc();
+        mobileViewport.addEventListener("change", syncToc);
+      }
+
+      document.querySelectorAll(".article-body img").forEach(function (img) {
+        img.addEventListener("click", function () {
+          overlayImg.src = img.src;
+          overlayImg.alt = img.alt;
+          overlay.classList.add("active");
+        });
+      });
+
+      overlay.addEventListener("click", function () {
+        overlay.classList.remove("active");
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          overlay.classList.remove("active");
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

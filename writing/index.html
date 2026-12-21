@@ -38,34 +38,34 @@
 
   <main class="container">
     <header class="page-intro writing-intro">
-      <p class="eyebrow">Blog · <span id="total-count">51</span> posts</p>
+      <p class="eyebrow">Blog · <span id="total-count">52</span> posts</p>
       <h1>Good data work is worth explaining.</h1>
       <p>Practical posts on analytics engineering, semantic layers, and AI agents built with trust in mind.</p>
     </header>
 
     <section aria-label="Latest blog post">
-      <a class="featured-post" href="mcp-server-ships-its-instructions.html" data-category="AI" data-tags="AI">
+      <a class="featured-post" href="churn-ewp-04-scoring.html" data-category="dbt" data-tags="dbt">
         <div class="featured-copy">
           <div>
             <div class="featured-topline">
               <span class="latest-label">Latest post</span>
-              <span>17 Dec 2026</span>
+              <span>21 Dec 2026</span>
             </div>
             <div class="category-tags">
-              <span class="category-tag">AI</span>
+              <span class="category-tag">dbt</span>
             </div>
-            <h2>Your MCP server should ship its own instructions</h2>
-            <p class="featured-description">Metric rules pasted into every agent's prompt drift apart. Ship them with your data MCP server: instructions, tool descriptions, resources and code.</p>
+            <h2>Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks</h2>
+            <p class="featured-description">How to turn 8 signals into one auditable score, route the right alerts to CSMs, and track how long accounts have been at risk — not just where they are now.</p>
           </div>
           <div class="featured-meta">
-            <span>7 min read</span>
+            <span>11 min read</span>
             <span>Read the latest post →</span>
           </div>
         </div>
-        <figure class="featured-art">
-          <img src="/assets/posts/mcp-server-ships-its-instructions/rule-placement.svg" alt="Diagram of an MCP server with four compartments and where each reaches the agent: instructions, always in the system prompt; tool descriptions, loaded when the tool is; resources, read on demand; server code, enforced on every call regardless of what the model read.">
-          <figcaption class="featured-caption"></figcaption>
-        </figure>
+        <div class="featured-art featured-placeholder" aria-hidden="true">
+          <span class="kicker">dbt</span>
+          <strong>Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks</strong>
+        </div>
       </a>
     </section>
 
@@ -75,6 +75,16 @@
         <span>Newest 6 after the latest</span>
       </div>
       <div class="recent-grid">
+        <a class="recent-card" href="mcp-server-ships-its-instructions.html" data-category="AI">
+          <figure class="recent-art">
+            <img src="/assets/posts/mcp-server-ships-its-instructions/rule-placement.svg" alt="Diagram of an MCP server with four compartments and where each reaches the agent: instructions, always in the system prompt; tool descriptions, loaded when the tool is; resources, read on demand; server code, enforced on every call regardless of what the model read." loading="lazy">
+          </figure>
+          <div class="recent-body">
+            <p class="recent-meta"><span class="recent-tag">AI</span><span>17 Dec</span></p>
+            <h3>Your MCP server should ship its own instructions</h3>
+            <p class="recent-read">7 min read</p>
+          </div>
+        </a>
         <a class="recent-card" href="analytics-agent-production-operations.html" data-category="AI">
           <figure class="recent-art">
             <img src="/assets/posts/analytics-agent-production-operations/operating-loop.png" alt="An analytics-agent operations loop checks source freshness, governed query and model traces, answer quality, and a human response before deployment changes are promoted." loading="lazy">
@@ -125,16 +135,6 @@
             <p class="recent-read">7 min read</p>
           </div>
         </a>
-        <a class="recent-card" href="dbt-incremental-merge-reads-whole-table.html" data-category="dbt">
-          <figure class="recent-art">
-            <img src="/assets/posts/dbt-incremental-merge-reads-whole-table/cover.jpg" alt="Miniature diorama of an e-bike depot on a concrete slab in a hazy brick warehouse. Long rows of grey e-bikes stand in racks; one rack of gold-tinted bikes sits under a gold pendant lamp, where a mechanic crouches checking a bike with a tablet, while a colleague with a clipboard stands at the end of the grey rows." loading="lazy">
-          </figure>
-          <div class="recent-body">
-            <p class="recent-meta"><span class="recent-tag">dbt · Snowflake</span><span>5 Dec</span></p>
-            <h3>Your incremental model still reads the whole table</h3>
-            <p class="recent-read">6 min read</p>
-          </div>
-        </a>
       </div>
     </section>
 
@@ -147,12 +147,13 @@
         <article class="series-card" data-category="dbt">
           <header class="series-head">
             <h3>Building a Churn Early-Warning Platform</h3>
-            <span>3 parts · 27 min</span>
+            <span>4 parts · 38 min</span>
           </header>
           <ol class="series-parts">
             <li><a href="churn-ewp-01-architecture.html"><span class="series-num">1</span><span class="series-title">Architecture Before SQL</span><span class="series-time">9 min</span></a></li>
             <li><a href="churn-ewp-02-spine.html"><span class="series-num">2</span><span class="series-title">The Account × Week Spine</span><span class="series-time">9 min</span></a></li>
             <li><a href="churn-ewp-03-features.html"><span class="series-num">3</span><span class="series-title">Feature Engineering for B2B Churn</span><span class="series-time">9 min</span></a></li>
+            <li><a href="churn-ewp-04-scoring.html"><span class="series-num">4</span><span class="series-title">Scoring, Alerts, and the Memory a Weekly Score Lacks</span><span class="series-time">11 min</span></a></li>
           </ol>
         </article>
         <article class="series-card" data-category="dbt">
@@ -208,6 +209,15 @@
       <p class="archive-summary" id="archive-summary" aria-live="polite"></p>
       <div class="archive-list" id="archive-list">
         <h3 class="archive-month" data-month="December 2026">December 2026</h3>
+        <a class="archive-row" href="mcp-server-ships-its-instructions.html" data-category="AI" data-tags="AI" data-month="December 2026" data-in-recent>
+          <span class="archive-date">17 Dec</span>
+          <span class="archive-tag">AI</span>
+          <span class="archive-text">
+            <strong>Your MCP server should ship its own instructions</strong>
+            <span>Metric rules pasted into every agent's prompt drift apart. Ship them with your data MCP server: instructions, tool descriptions, resources and code.</span>
+          </span>
+          <span class="archive-time">7 min</span>
+        </a>
         <a class="archive-row" href="analytics-agent-production-operations.html" data-category="AI" data-tags="AI" data-month="December 2026" data-in-recent>
           <span class="archive-date">15 Dec</span>
           <span class="archive-tag">AI</span>
@@ -253,7 +263,7 @@
           </span>
           <span class="archive-time">7 min</span>
         </a>
-        <a class="archive-row" href="dbt-incremental-merge-reads-whole-table.html" data-category="dbt" data-tags="dbt,Snowflake" data-month="December 2026" data-in-recent>
+        <a class="archive-row" href="dbt-incremental-merge-reads-whole-table.html" data-category="dbt" data-tags="dbt,Snowflake" data-month="December 2026">
           <span class="archive-date">5 Dec</span>
           <span class="archive-tag">dbt</span>
           <span class="archive-text">
@@ -665,7 +675,7 @@
     </section>
 
     <footer class="site-footer">
-      <span>© 2026 Piotr Zawieja · 51 posts</span>
+      <span>© 2026 Piotr Zawieja · 52 posts</span>
       <div class="footer-links">
         <a href="/">Home</a>
         <a href="/projects/">Projects</a>
