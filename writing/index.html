@@ -38,34 +38,34 @@
 
   <main class="container">
     <header class="page-intro writing-intro">
-      <p class="eyebrow">Blog · <span id="total-count">52</span> posts</p>
+      <p class="eyebrow">Blog · <span id="total-count">53</span> posts</p>
       <h1>Good data work is worth explaining.</h1>
       <p>Practical posts on analytics engineering, semantic layers, and AI agents built with trust in mind.</p>
     </header>
 
     <section aria-label="Latest blog post">
-      <a class="featured-post" href="churn-ewp-04-scoring.html" data-category="dbt" data-tags="dbt">
+      <a class="featured-post" href="one-analytics-agent-not-a-team.html" data-category="AI" data-tags="AI">
         <div class="featured-copy">
           <div>
             <div class="featured-topline">
               <span class="latest-label">Latest post</span>
-              <span>21 Dec 2026</span>
+              <span>22 Dec 2026</span>
             </div>
             <div class="category-tags">
-              <span class="category-tag">dbt</span>
+              <span class="category-tag">AI</span>
             </div>
-            <h2>Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks</h2>
-            <p class="featured-description">How to turn 8 signals into one auditable score, route the right alerts to CSMs, and track how long accounts have been at risk — not just where they are now.</p>
+            <h2>You don't need four agents to answer one revenue question</h2>
+            <p class="featured-description">Router, SQL writer, reviewer, narrator: a team of agents loses context at every handoff. When one agent wins, and when parallel agents earn their tokens.</p>
           </div>
           <div class="featured-meta">
-            <span>11 min read</span>
+            <span>7 min read</span>
             <span>Read the latest post →</span>
           </div>
         </div>
-        <div class="featured-art featured-placeholder" aria-hidden="true">
-          <span class="kicker">dbt</span>
-          <strong>Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks</strong>
-        </div>
+        <figure class="featured-art">
+          <img src="/assets/posts/one-analytics-agent-not-a-team/handoff-trace.png" alt="Four-step agent trace: the user question mentions excluding intercompany sales; the router's handoff to the SQL writer says only 'Q3 net revenue, DACH region'; the SQL has no intercompany filter; the reviewer approves because the SQL is valid; the narrator reports €48.2M, which includes €6.1M of intercompany transfers.">
+          <figcaption class="featured-caption"></figcaption>
+        </figure>
       </a>
     </section>
 
@@ -75,6 +75,16 @@
         <span>Newest 6 after the latest</span>
       </div>
       <div class="recent-grid">
+        <a class="recent-card" href="churn-ewp-04-scoring.html" data-category="dbt">
+          <div class="recent-art recent-cover" aria-hidden="true">
+            <span>dbt</span>
+          </div>
+          <div class="recent-body">
+            <p class="recent-meta"><span class="recent-tag">dbt</span><span>21 Dec</span></p>
+            <h3>Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks</h3>
+            <p class="recent-read">11 min read</p>
+          </div>
+        </a>
         <a class="recent-card" href="mcp-server-ships-its-instructions.html" data-category="AI">
           <figure class="recent-art">
             <img src="/assets/posts/mcp-server-ships-its-instructions/rule-placement.svg" alt="Diagram of an MCP server with four compartments and where each reaches the agent: instructions, always in the system prompt; tool descriptions, loaded when the tool is; resources, read on demand; server code, enforced on every call regardless of what the model read." loading="lazy">
@@ -122,16 +132,6 @@
           <div class="recent-body">
             <p class="recent-meta"><span class="recent-tag">AI</span><span>10 Dec</span></p>
             <h3>Your AI coding bill is a dataset. Query it.</h3>
-            <p class="recent-read">7 min read</p>
-          </div>
-        </a>
-        <a class="recent-card" href="agent-written-dbt-models-test-the-rows.html" data-category="dbt">
-          <figure class="recent-art">
-            <img src="/assets/posts/agent-written-dbt-models-test-the-rows/pr-diff-approved.png" alt="Pull request view of fct_payment_fees.sql with 34 changed lines: a rates lookup CTE, an INNER JOIN on is_domestic, and one ROUND expression with LEAST for enterprise; a reviewer comment reads 'Much cleaner, LGTM' and CI shows not_null and unique passing." loading="lazy">
-          </figure>
-          <div class="recent-body">
-            <p class="recent-meta"><span class="recent-tag">dbt · AI</span><span>8 Dec</span></p>
-            <h3>The agent rewrote your dbt model. Review the rows, not the SQL</h3>
             <p class="recent-read">7 min read</p>
           </div>
         </a>
@@ -209,6 +209,15 @@
       <p class="archive-summary" id="archive-summary" aria-live="polite"></p>
       <div class="archive-list" id="archive-list">
         <h3 class="archive-month" data-month="December 2026">December 2026</h3>
+        <a class="archive-row" href="churn-ewp-04-scoring.html" data-category="dbt" data-tags="dbt" data-month="December 2026" data-in-recent>
+          <span class="archive-date">21 Dec</span>
+          <span class="archive-tag">dbt</span>
+          <span class="archive-text">
+            <strong>Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks</strong>
+            <span>How to turn 8 signals into one auditable score, route the right alerts to CSMs, and track how long accounts have been at risk — not just where they are now.</span>
+          </span>
+          <span class="archive-time">11 min</span>
+        </a>
         <a class="archive-row" href="mcp-server-ships-its-instructions.html" data-category="AI" data-tags="AI" data-month="December 2026" data-in-recent>
           <span class="archive-date">17 Dec</span>
           <span class="archive-tag">AI</span>
@@ -254,7 +263,7 @@
           </span>
           <span class="archive-time">7 min</span>
         </a>
-        <a class="archive-row" href="agent-written-dbt-models-test-the-rows.html" data-category="dbt" data-tags="dbt,AI" data-month="December 2026" data-in-recent>
+        <a class="archive-row" href="agent-written-dbt-models-test-the-rows.html" data-category="dbt" data-tags="dbt,AI" data-month="December 2026">
           <span class="archive-date">8 Dec</span>
           <span class="archive-tag">dbt</span>
           <span class="archive-text">
@@ -675,7 +684,7 @@
     </section>
 
     <footer class="site-footer">
-      <span>© 2026 Piotr Zawieja · 52 posts</span>
+      <span>© 2026 Piotr Zawieja · 53 posts</span>
       <div class="footer-links">
         <a href="/">Home</a>
         <a href="/projects/">Projects</a>

@@ -7,6 +7,13 @@
     <language>en</language>
     <atom:link href="https://goldlayer.dev/writing/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>You don't need four agents to answer one revenue question</title>
+      <link>https://goldlayer.dev/writing/one-analytics-agent-not-a-team.html</link>
+      <guid isPermaLink="true">https://goldlayer.dev/writing/one-analytics-agent-not-a-team.html</guid>
+      <pubDate>Tue, 22 Dec 2026 09:06:06 +0000</pubDate>
+      <description>Router, SQL writer, reviewer, narrator: a team of agents loses context at every handoff. When one agent wins, and when parallel agents earn their tokens.</description>
+    </item>
+    <item>
       <title>Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks</title>
       <link>https://goldlayer.dev/writing/churn-ewp-04-scoring.html</link>
       <guid isPermaLink="true">https://goldlayer.dev/writing/churn-ewp-04-scoring.html</guid>

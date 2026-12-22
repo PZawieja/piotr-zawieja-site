@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>You don't need four agents to answer one revenue question — Piotr Zawieja</title>
+<meta name="description" content="Router, SQL writer, reviewer, narrator: a team of agents loses context at every handoff. When one agent wins, and when parallel agents earn their tokens.">
+<meta property="og:title" content="You don't need four agents to answer one revenue question">
+<meta property="og:description" content="Router, SQL writer, reviewer, narrator: a team of agents loses context at every handoff. When one agent wins, and when parallel agents earn their tokens.">
+<meta property="og:url" content="https://goldlayer.dev/writing/one-analytics-agent-not-a-team.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://goldlayer.dev/assets/posts/one-analytics-agent-not-a-team/handoff-trace.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="Piotr Zawieja — Blog" href="https://goldlayer.dev/writing/feed.xml">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0d0d0f;
+    --surface: #141417;
+    --border:  #232328;
+    --accent:  #e8d5b0;
+    --accent2: #c8a96e;
+    --text:    #d4d0c8;
+    --muted:   #7a7870;
+    --dim:     #4a4844;
+    --white:   #f0ece4;
+    --mono:    'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    --sans:    'Inter', system-ui, -apple-system, sans-serif;
+    --serif:   'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --max:     680px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Nav ──────────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(13,13,15,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  nav .inner {
+    max-width: 860px; margin: 0 auto; padding: 0 1.5rem;
+    height: 52px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .nav-brand { display: flex; align-items: center; gap: 0.55rem; font-family: var(--mono); font-size: 0.8rem; color: var(--accent2); }
+  .nav-brand a { display: flex; align-items: center; gap: 0.55rem; color: inherit; text-decoration: none; }
+  .nav-logo { width: 22px; height: 22px; flex-shrink: 0; }
+  .nav-back { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+  .nav-back:hover { color: var(--accent); }
+
+  /* ─── Article layout ───────────────────────────────────────── */
+  .article-wrap { max-width: var(--max); margin: 0 auto; padding: 6rem 1.5rem 5rem; }
+
+  /* ─── Header ───────────────────────────────────────────────── */
+  .article-meta { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+  .meta-tag {
+    font-family: var(--mono); font-size: 0.68rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); background: rgba(200,169,110,0.08);
+    border: 1px solid rgba(200,169,110,0.2);
+    padding: 0.2rem 0.6rem; border-radius: 3px;
+  }
+
+  .meta-date { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); }
+
+  .article-title {
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    line-height: 1.15; letter-spacing: -0.02em;
+    color: var(--white); margin-bottom: 1.5rem;
+  }
+
+  .article-lede {
+    font-size: 1.05rem; color: var(--muted);
+    line-height: 1.7; margin-bottom: 2rem;
+    padding-bottom: 2rem; border-bottom: 1px solid var(--border);
+  }
+
+  /* ─── Body ─────────────────────────────────────────────────── */
+  .article-body { font-size: 1rem; line-height: 1.8; }
+
+  .article-body p { margin-bottom: 1.3rem; color: var(--text); }
+
+  .article-body h2 {
+    font-family: var(--serif); font-size: 1.45rem; font-weight: 700;
+    color: var(--white); letter-spacing: -0.02em;
+    margin: 2.5rem 0 1rem;
+  }
+
+  .article-body h3 {
+    font-family: var(--sans); font-size: 1rem; font-weight: 600;
+    color: var(--white); margin: 2rem 0 0.75rem;
+  }
+
+  .article-body strong { color: var(--white); font-weight: 600; }
+
+  .article-body a { color: var(--accent); text-decoration: underline; text-decoration-color: rgba(232,213,176,0.3); }
+  .article-body a:hover { color: var(--white); }
+
+  .article-body hr {
+    border: none; border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* ─── Screenshots ──────────────────────────────────────────── */
+  .article-body img {
+    max-width: 100%; display: block;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 1.75rem 0;
+    cursor: zoom-in;
+  }
+
+  .article-body figure { margin: 1.75rem 0; }
+  .article-body figure img { margin: 0 0 0.6rem; }
+  .article-body figcaption {
+    font-size: 0.78rem; color: var(--dim); text-align: center;
+  }
+
+  #lightbox-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(13,13,15,0.94);
+    display: none; align-items: center; justify-content: center;
+    padding: 3rem 1.5rem; cursor: zoom-out;
+  }
+  #lightbox-overlay.active { display: flex; }
+  #lightbox-overlay img {
+    max-width: 100%; max-height: 100%;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 0;
+  }
+
+  /* ─── Code ─────────────────────────────────────────────────── */
+  .article-body code {
+    font-family: var(--mono); font-size: 0.85em;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--accent); border-radius: 3px;
+    padding: 0.1em 0.4em;
+  }
+
+  .article-body pre {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0; overflow-x: auto;
+  }
+
+  .article-body pre code {
+    background: none; border: none; padding: 0;
+    color: var(--text); font-size: 0.82rem; line-height: 1.6;
+  }
+
+  .article-body pre .comment { color: var(--dim); }
+  .article-body pre .keyword { color: var(--accent2); }
+  .article-body pre .string  { color: var(--accent); }
+  .article-body pre .tag     { color: var(--muted); }
+
+  /* ─── Lists ────────────────────────────────────────────────── */
+  .article-body ul {
+    list-style: none; margin: 1rem 0 1.3rem; padding: 0;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+
+  .article-body ul li { padding-left: 1.25rem; position: relative; }
+  .article-body ul li::before {
+    content: '—'; position: absolute; left: 0;
+    color: var(--accent2); font-family: var(--mono); font-size: 0.8em;
+  }
+
+  /* ─── Comparison grids (tradeoff-grid / strategy-grid) ────── */
+  .tradeoff-grid, .strategy-grid {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .tradeoff-row, .strategy-row {
+    display: grid;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .tradeoff-row { grid-template-columns: repeat(4, 1fr); }
+  .strategy-row { grid-template-columns: repeat(3, 1fr); }
+
+  .tradeoff-row:last-child, .strategy-row:last-child { border-bottom: none; }
+
+  .tradeoff-row.header, .strategy-row.header {
+    background: var(--surface);
+  }
+
+  .tradeoff-row.header .tradeoff-cell,
+  .strategy-row.header .strategy-cell {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  .tradeoff-cell, .strategy-cell {
+    padding: 0.7rem 0.9rem;
+    border-right: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .tradeoff-cell:last-child, .strategy-cell:last-child { border-right: none; }
+
+  /* ─── Timestamp definition block (ts-block) ────────────────── */
+  .ts-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .ts-row {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .ts-row:last-child { border-bottom: none; }
+
+  .ts-label {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent2);
+    padding: 0.75rem 1rem;
+    border-right: 1px solid var(--border);
+    background: rgba(200,169,110,0.04);
+  }
+
+  .ts-desc {
+    padding: 0.75rem 1rem;
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ─── doc-table / generic article tables ───────────────────── */
+  .article-body table, .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.87rem;
+  }
+
+  .article-body th, .doc-table th {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 0.6rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .article-body td, .doc-table td {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* ─── Post brief (2-3 bullets right after the opening hook) ─ */
+  .post-brief {
+    border-left: 2px solid var(--accent2);
+    padding: 0.15rem 0 0.15rem 1.25rem;
+    margin: 1.5rem 0 2.25rem;
+  }
+
+  .post-brief ul { margin: 0 !important; padding-left: 0 !important; gap: 0.45rem !important; }
+
+  .post-brief ul li {
+    color: var(--white); font-size: 1.02rem; line-height: 1.5;
+    padding-left: 1.1rem !important;
+  }
+
+  .post-brief ul li::before { content: '›' !important; font-size: 1em !important; }
+
+  /* ─── Takeaways ────────────────────────────────────────────── */
+  .takeaways {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px; padding: 1.5rem 1.5rem 1.5rem 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .takeaways h2 {
+    font-size: 0.75rem !important; font-family: var(--mono) !important;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2) !important; margin: 0 0 1rem !important;
+  }
+
+  .takeaways ul { margin: 0 !important; }
+
+  .takeaways ul li { color: var(--text); font-size: 0.92rem; }
+
+  /* ─── Decision tree (quick "if X, do Y" reference) ─────────── */
+  .decision-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px;
+    margin: 2rem 0;
+    overflow: hidden;
+  }
+
+  .decision-tree-title {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    padding: 1.1rem 1.25rem 0.6rem;
+  }
+
+  .decision-step {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 0.5rem 0.9rem;
+    padding: 0.7rem 1.25rem;
+    border-top: 1px solid var(--border);
+    align-items: baseline;
+  }
+
+  .decision-step:first-of-type { border-top: none; }
+
+  .decision-q {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--white);
+    line-height: 1.5;
+  }
+
+  .decision-a { font-size: 0.9rem; color: var(--text); line-height: 1.55; }
+  .decision-a strong { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .decision-step { grid-template-columns: 1fr; gap: 0.25rem; }
+  }
+
+  /* ─── Related articles ─────────────────────────────────────── */
+  .related-section {
+    margin-top: 3rem; padding-top: 2.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .related-label {
+    font-family: var(--mono); font-size: 0.7rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 1rem;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .related-card {
+    display: block; padding: 1rem 1.1rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; text-decoration: none;
+    transition: border-color 0.15s;
+  }
+
+  .related-card:hover { border-color: var(--accent2); }
+  .related-card:hover .related-title { color: var(--accent); }
+
+  .related-tag {
+    font-family: var(--mono); font-size: 0.62rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 0.4rem; display: block;
+  }
+
+  .related-title {
+    font-size: 0.88rem; font-weight: 600;
+    color: var(--white); line-height: 1.35;
+    transition: color 0.15s; margin-bottom: 0.3rem;
+  }
+
+  .related-date {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--dim);
+  }
+
+  /* ─── RSS nudge ────────────────────────────────────────────── */
+  .rss-nudge {
+    margin-top: 2rem; padding: 1rem 1.25rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 0.85rem; color: var(--muted);
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+
+  .rss-nudge a { color: var(--accent2); text-decoration: none; font-family: var(--mono); font-size: 0.78rem; }
+  .rss-nudge a:hover { color: var(--accent); }
+
+  /* ─── Pull quote ───────────────────────────────────────────── */
+  .pull-quote {
+    border-left: 3px solid var(--accent2);
+    padding: 0.9rem 1.5rem;
+    margin: 2rem 0;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    color: var(--white);
+    line-height: 1.55;
+    font-style: italic;
+  }
+
+  /* ─── Callout boxes ────────────────────────────────────────── */
+  .callout {
+    border-radius: 6px;
+    padding: 1.1rem 1.4rem;
+    margin: 1.75rem 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    border: 1px solid var(--border);
+  }
+
+  .callout-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .callout p { margin-bottom: 0; color: var(--text); }
+
+  .callout-tip    { background: rgba(109,184,122,0.06); border-color: rgba(109,184,122,0.3); }
+  .callout-tip    .callout-label { color: #6db87a; }
+
+  .callout-warn   { background: rgba(200,169,110,0.06); border-color: rgba(200,169,110,0.3); }
+  .callout-warn   .callout-label { color: var(--accent2); }
+
+  .callout-info   { background: rgba(142,207,240,0.06); border-color: rgba(142,207,240,0.3); }
+  .callout-info   .callout-label { color: #8ecff0; }
+
+  /* ─── Byline ───────────────────────────────────────────────── */
+  .article-footer {
+    margin-top: 3rem; padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+
+  .byline { font-size: 0.85rem; color: var(--muted); }
+  .byline strong { color: var(--white); }
+
+  .back-link {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); text-decoration: none;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--accent); }
+
+  /* ─── Nav links ────────────────────────────────────────────── */
+  .nav-links {
+    display: flex; gap: 1.5rem; list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono); font-size: 0.75rem;
+    color: var(--muted); letter-spacing: 0.06em;
+    text-transform: lowercase; text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ─── Mobile ───────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .article-wrap { padding: 5rem 1.25rem 4rem; }
+    .article-body pre { padding: 1rem; margin: 1.25rem 0; border-radius: 4px; }
+    .tradeoff-row { grid-template-columns: 1fr 1fr; }
+    .tradeoff-row.header .tradeoff-cell:nth-child(n+3),
+    .tradeoff-row .tradeoff-cell:nth-child(n+3) { display: none; }
+    .strategy-row { grid-template-columns: 1fr 1fr; }
+    .strategy-row.header .strategy-cell:last-child,
+    .strategy-row .strategy-cell:last-child { display: none; }
+    .ts-row { grid-template-columns: 1fr; }
+    .ts-label { border-right: none; border-bottom: 1px solid var(--border); }
+    .article-body table, .doc-table { display: block; overflow-x: auto; }
+    .nav-links { gap: 1rem; }
+    .nav-links a { font-size: 0.72rem; }
+    .related-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site-fern.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Piotr Zawieja home">
+        <span class="brand-mark">PZ</span>
+        <span>Piotr Zawieja</span>
+      </a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="/writing/" aria-current="page">Blog</a>
+        <a href="/projects/">Projects</a>
+        <a href="/about/">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="container article-layout" data-category="AI">
+      <header class="article-header">
+        <a class="article-back" href="/writing/">← Back to blog</a>
+        <div class="article-meta">
+          <span class="category-tag">AI</span>
+          <span>22 Dec 2026 · 7 min read</span>
+        </div>
+        <h1 class="article-title">You don't need four agents to answer one revenue question</h1>
+        <p class="article-deck">Router, SQL writer, reviewer, narrator: a team of agents loses context at every handoff. When one agent wins, and when parallel agents earn their tokens.</p>
+      </header>
+
+      <details class="article-toc" open>
+        <summary>On this page</summary>
+        <div class="toc">
+<ul>
+<li><a href="#the-constraint-that-didnt-make-the-handoff">The constraint that didn't make the handoff</a></li>
+<li><a href="#you-pay-for-the-team-even-when-its-right">You pay for the team even when it's right</a></li>
+<li><a href="#one-agent-one-contract-one-context">One agent, one contract, one context</a></li>
+<li><a href="#where-several-agents-do-earn-their-tokens">Where several agents do earn their tokens</a></li>
+<li><a href="#sources-and-version-notes">Sources and version notes</a></li>
+</ul>
+</div>
+
+      </details>
+
+      <div class="article-body">
+        <p>Splitting an analytics agent into a router, a SQL writer, a reviewer and a narrator looks like good engineering. It's the telephone game with a token bill. Every handoff passes a summary, and the detail that decides whether the number is right is usually the one that doesn't survive the summary.</p>
+<p>I think most data teams building multi-agent setups for questions like "what was Q3 revenue?" would get better answers from one agent with a good contract, at a fraction of the tokens.</p>
+<div class="post-brief">
+<ul>
+<li>Agent teams drop constraints at handoffs, and nobody downstream notices.</li>
+<li>Published numbers put multi-agent runs at roughly 15 times chat tokens.</li>
+<li>There's a real use for several agents, and it isn't Q&amp;A.</li>
+</ul>
+</div>
+
+<div class="callout callout-info">
+<span class="callout-label">context</span>
+<p>Hafenkraft is a fictional Hamburg industrial-parts distributor, and the handoff trace below is illustrative, not a measured run. The token figures come from Anthropic's published write-up of its own multi-agent system.</p>
+</div>
+
+<hr />
+<h2 id="the-constraint-that-didnt-make-the-handoff">The constraint that didn't make the handoff</h2>
+<p>A Hafenkraft controller asks: "What was net revenue for DACH in Q3, excluding intercompany sales? Our Swiss entity books transfers to Hamburg as revenue."</p>
+<p>The team of agents does its job. The router classifies it as a revenue question and hands the SQL writer a task: <em>"Q3 net revenue, DACH region."</em> The SQL writer produces a correct query for that task. The reviewer checks that the SQL runs and the joins are sound, and approves. The narrator writes a confident paragraph.</p>
+<p>The intercompany exclusion was in the controller's second sentence. It never reached the agent that wrote the <code>WHERE</code> clause.</p>
+<p><img src="../assets/posts/one-analytics-agent-not-a-team/handoff-trace.png" alt="Four-step agent trace: the user question mentions excluding intercompany sales; the router's handoff to the SQL writer says only 'Q3 net revenue, DACH region'; the SQL has no intercompany filter; the reviewer approves because the SQL is valid; the narrator reports €48.2M, which includes €6.1M of intercompany transfers."></p>
+<p>Nobody did anything wrong in their own box. The reviewer can only check what it was shown, and it was shown the SQL, not the original question. Each agent got a summary of the conversation, never the conversation itself.</p>
+<p>That's the first principle in Cognition's <a href="https://cognition.com/blog/dont-build-multi-agents">Don't build multi-agents</a>: share full context and full traces, not just messages. Their second applies too: actions carry implicit decisions. When the router wrote the handoff, it decided intercompany didn't matter, without knowing that's what it decided.</p>
+<hr />
+<h2 id="you-pay-for-the-team-even-when-its-right">You pay for the team even when it's right</h2>
+<p>Each agent in a team needs its own context: the schema, the metric definitions, the conversation so far, or a summary of it. That's paid again for every agent, and paid again whenever one asks another a question.</p>
+<p>Anthropic measured this on their research system. Their <a href="https://www.anthropic.com/engineering/multi-agent-research-system">write-up</a> says agents use about 4× the tokens of a chat, and multi-agent systems about 15×.</p>
+<p><img src="../assets/posts/one-analytics-agent-not-a-team/token-multiplier.png" alt="Bar chart of tokens relative to a chat interaction, from Anthropic's published research-system data: chat 1x, single agent about 4x, multi-agent system about 15x."></p>
+<p>Their system was worth it for them: it beat a single agent by 90.2% on their internal research eval. But look at what it was doing. Broad research, many independent searches running in parallel. The same post says domains where all agents must share the same context, or with many dependencies between steps, aren't a good fit today.</p>
+<p>A revenue question is the opposite of broad research. It's one narrow chain where every step depends on the last, and where one dropped word changes the answer.</p>
+<div class="pull-quote">
+A team of agents is a summary of a summary. Revenue questions die in the summaries.
+</div>
+
+<hr />
+<h2 id="one-agent-one-contract-one-context">One agent, one contract, one context</h2>
+<p>The single-agent version looks boring. One model, three or four tools (list metrics, query a metric, run read-only SQL, show lineage), and a contract that says which metric answers which question. The controller's whole message stays in its context from the first token to the last.</p>
+<p>Think of a good analyst taking the question themselves instead of forwarding it to three colleagues. They might be slower at any single step. They still don't lose the second sentence.</p>
+<figure>
+<picture>
+<source media="(max-width: 600px)" srcset="../assets/posts/one-analytics-agent-not-a-team/context-handoffs-mobile.svg">
+<img src="../assets/posts/one-analytics-agent-not-a-team/context-handoffs.svg" alt="Top: a chain of four agents, router, sql_writer, reviewer and narrator, each with a bar showing how much of the original question it sees, shrinking from the whole question to the result only. Bottom: one analytics agent whose bar stays full, with optional read-only subagents that receive the full question and return short findings.">
+</picture>
+<figcaption>In a chain, each agent sees less than the one before. One agent keeps the whole question.</figcaption>
+</figure>
+
+<p>What people want from the extra agents, you can get without the handoffs:</p>
+<ul>
+<li><strong>"A reviewer catches mistakes."</strong> Run the check as a step in the same agent, with the original question in context. Better still, make it code: a governed metric that excludes intercompany sales by definition, so the <code>WHERE</code> clause isn't the model's job. My post on <a href="analytics-agent-semantic-contract.html">giving the agent a contract</a> covers that.</li>
+<li><strong>"A router picks the right specialist."</strong> Tool descriptions and server instructions already do this inside one agent.</li>
+<li><strong>"Specialists have smaller prompts."</strong> Load reference material on demand instead of splitting the agent.</li>
+</ul>
+<hr />
+<h2 id="where-several-agents-do-earn-their-tokens">Where several agents do earn their tokens</h2>
+<p>Multi-agent isn't wrong. It's a tool for a different job. Use it when the work is wide, independent and read-only, and when a lead agent can merge the results:</p>
+<div class="decision-tree">
+<p class="decision-tree-title">One agent or several</p>
+<div class="decision-step">
+<span class="decision-q">One question, steps depend on each other</span>
+<span class="decision-a"><strong>One agent</strong>: revenue, churn, "why did X drop"</span>
+</div>
+<div class="decision-step">
+<span class="decision-q">Many independent checks of the same shape</span>
+<span class="decision-a"><strong>Parallel workers</strong>: audit 40 dashboards, document 300 models</span>
+</div>
+<div class="decision-step">
+<span class="decision-q">Several unrelated hypotheses for one anomaly</span>
+<span class="decision-a"><strong>Parallel workers</strong>, each with the full question, reporting evidence back</span>
+</div>
+<div class="decision-step">
+<span class="decision-q">Exploration that would flood the main context</span>
+<span class="decision-a"><strong>A subagent</strong> that reads the logs and returns a short finding</span>
+</div>
+</div>
+
+<p>The last row is where most data teams already use more than one agent without calling it that. Claude Code's <a href="https://code.claude.com/docs/en/sub-agents">subagents</a> each run in their own context window, so a subagent can grep through a hundred model files and hand back three lines. That's context isolation, not a team: the lead keeps the full question and makes every decision.</p>
+<p>Two rules make the parallel cases work. Give every worker the original request, not the lead's paraphrase of it. And keep workers read-only, so their actions can't carry conflicting decisions into your warehouse.</p>
+<p><strong>Try this at work:</strong> if you run a multi-agent setup, log the exact text each agent receives for ten real questions. Mark every constraint from the user's question that's missing downstream. If you find one, you've found your next wrong answer.</p>
+<div class="takeaways">
+<h2>Takeaways</h2>
+<ul>
+<li><strong>Handoffs pass summaries</strong>, and the constraint that decides the number is often what the summary drops.</li>
+<li><strong>A reviewer can only check what it's shown</strong>; without the original question it approves valid SQL for the wrong task.</li>
+<li><strong>Teams multiply tokens</strong>: Anthropic reports about 4× chat tokens for an agent and 15× for a multi-agent system.</li>
+<li><strong>Narrow, dependent questions want one agent</strong> with a semantic contract that puts business rules in code.</li>
+<li><strong>Wide, independent, read-only work earns parallel agents</strong>, each given the full original request.</li>
+<li><strong>Subagents for exploration are context isolation</strong>, not a team: the lead keeps the question and every decision.</li>
+</ul>
+</div>
+
+<h2 id="sources-and-version-notes">Sources and version notes</h2>
+<p>Checked on 23 November 2026. The Hafenkraft trace is an illustration of the failure pattern, not a benchmark.</p>
+<ul>
+<li>Anthropic, <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a> (June 2025): token multipliers, 90.2% result, poor-fit domains</li>
+<li>Anthropic, <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a> (December 2024): start with the simplest solution; orchestrator-workers and parallelization patterns</li>
+<li>Cognition, <a href="https://cognition.com/blog/dont-build-multi-agents">Don't build multi-agents</a> (June 2025): share full context; actions carry implicit decisions</li>
+<li>Claude Code <a href="https://code.claude.com/docs/en/sub-agents">subagents</a></li>
+</ul>
+<p>Which constraint in your users' questions would your agent pipeline drop first?</p>
+
+        <div class="rss-callout">
+          New blog posts on analytics engineering and practical AI. <a href="/writing/feed.xml">Subscribe via RSS →</a>
+        </div>
+
+        <section class="related-reading" aria-labelledby="related-heading">
+          <h2 id="related-heading">More like this</h2>
+          <div class="related-grid">
+            <a href="mcp-server-ships-its-instructions.html" class="related-card" data-category="AI">
+              <span>AI · 17 Dec 2026</span>
+              <h3>Your MCP server should ship its own instructions</h3>
+              <span>7 min read →</span>
+            </a>
+            <a href="analytics-agent-production-operations.html" class="related-card" data-category="AI">
+              <span>AI · 15 Dec 2026</span>
+              <h3>The model is up. Is the answer still safe to trust?</h3>
+              <span>8 min read →</span>
+            </a>
+            <a href="churn-ewp-03-features.html" class="related-card" data-category="dbt">
+              <span>dbt · 14 Dec 2026</span>
+              <h3>Building a Churn Early-Warning Platform, Part 3: Feature Engineering for B2B Churn</h3>
+              <span>9 min read →</span>
+            </a>
+          </div>
+        </section>
+
+        <footer class="article-footer">
+          <p class="byline">Written by <strong>Piotr Zawieja</strong> — Analytics Engineer. Code examples use synthetic data.</p>
+          <a href="/writing/" class="back-link">← Back to blog</a>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <footer class="container site-footer">
+    <span>© 2026 Piotr Zawieja</span>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/projects/">Projects</a>
+      <a href="/about/">About</a>
+      <a href="/writing/feed.xml">RSS</a>
+      <a href="https://github.com/PZawieja">GitHub</a>
+    </div>
+  </footer>
+
+  <div id="lightbox-overlay"><img id="lightbox-img" alt=""></div>
+  <script>
+    (function () {
+      var overlay = document.getElementById("lightbox-overlay");
+      var overlayImg = document.getElementById("lightbox-img");
+      var toc = document.querySelector(".article-toc");
+
+      if (toc) {
+        var mobileViewport = window.matchMedia("(max-width: 800px)");
+        var syncToc = function () {
+          toc.open = !mobileViewport.matches;
+        };
+        syncToc();
+        mobileViewport.addEventListener("change", syncToc);
+      }
+
+      document.querySelectorAll(".article-body img").forEach(function (img) {
+        img.addEventListener("click", function () {
+          overlayImg.src = img.src;
+          overlayImg.alt = img.alt;
+          overlay.classList.add("active");
+        });
+      });
+
+      overlay.addEventListener("click", function () {
+        overlay.classList.remove("active");
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          overlay.classList.remove("active");
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

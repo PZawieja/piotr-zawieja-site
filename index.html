@@ -46,17 +46,25 @@
       <!-- WRITING_START -->
       <div class="home-section-head">
         <h2 id="home-latest-title">Latest writing</h2>
-        <a href="/writing/">All 52 posts →</a>
+        <a href="/writing/">All 53 posts →</a>
       </div>
-      <div class="home-read" data-category="dbt">
-        <a class="home-lead" href="/writing/churn-ewp-04-scoring.html" data-category="dbt">
+      <div class="home-read" data-category="AI">
+        <a class="home-lead" href="/writing/one-analytics-agent-not-a-team.html" data-category="AI">
           <p class="home-kicker">Newest post</p>
-          <h3>Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks</h3>
-          <p class="home-lead-copy">How to turn 8 signals into one auditable score, route the right alerts to CSMs, and track how long accounts have been at risk — not just where they are now.</p>
-          <div class="home-meta"><span>21 Dec 2026</span><span class="home-meta-tag">dbt</span><span>11 min read</span></div>
+          <figure class="home-lead-art">
+            <img src="/assets/posts/one-analytics-agent-not-a-team/handoff-trace.png" alt="Four-step agent trace: the user question mentions excluding intercompany sales; the router&#x27;s handoff to the SQL writer says only &#x27;Q3 net revenue, DACH region&#x27;; the SQL has no intercompany filter; the reviewer approves because the SQL is valid; the narrator reports €48.2M, which includes €6.1M of intercompany transfers.">
+          </figure>
+          <h3>You don&#x27;t need four agents to answer one revenue question</h3>
+          <p class="home-lead-copy">Router, SQL writer, reviewer, narrator: a team of agents loses context at every handoff. When one agent wins, and when parallel agents earn their tokens.</p>
+          <div class="home-meta"><span>22 Dec 2026</span><span class="home-meta-tag">AI</span><span>7 min read</span></div>
         </a>
         <div class="home-recent">
           <ul>
+            <li><a class="home-recent-item" href="/writing/churn-ewp-04-scoring.html" data-category="dbt">
+              <p class="home-kicker">dbt</p>
+              <h3>Building a Churn Early-Warning Platform, Part 4: Scoring, Alerts, and the Memory a Weekly Score Lacks</h3>
+              <div class="home-meta"><span>21 Dec</span><span>11 min</span></div>
+            </a></li>
             <li><a class="home-recent-item" href="/writing/mcp-server-ships-its-instructions.html" data-category="AI">
               <p class="home-kicker">AI</p>
               <h3>Your MCP server should ship its own instructions</h3>
@@ -71,11 +79,6 @@
               <p class="home-kicker">dbt · AI</p>
               <h3>Building a Churn Early-Warning Platform, Part 3: Feature Engineering for B2B Churn</h3>
               <div class="home-meta"><span>14 Dec</span><span>9 min</span></div>
-            </a></li>
-            <li><a class="home-recent-item" href="/writing/dbt-incremental-predicate-needs-sorted-table.html" data-category="dbt">
-              <p class="home-kicker">dbt · Snowflake</p>
-              <h3>One SELECT DISTINCT switched off my incremental predicate</h3>
-              <div class="home-meta"><span>11 Dec</span><span>6 min</span></div>
             </a></li>
           </ul>
           <a class="home-recent-all" href="/writing/">Browse by topic: AI · dbt · Snowflake · Data quality →</a>
