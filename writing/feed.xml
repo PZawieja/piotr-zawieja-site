@@ -7,6 +7,13 @@
     <language>en</language>
     <atom:link href="https://goldlayer.dev/writing/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>First-week dbt audit, Part 1: The list is already in target/</title>
+      <link>https://goldlayer.dev/writing/first-week-dbt-audit-artifacts.html</link>
+      <guid isPermaLink="true">https://goldlayer.dev/writing/first-week-dbt-audit-artifacts.html</guid>
+      <pubDate>Tue, 29 Dec 2026 22:09:11 +0000</pubDate>
+      <description>Before judging a new dbt project's SQL, query the files every build leaves in target/: hardcoded rules, a view paid for four times, the critical path.</description>
+    </item>
+    <item>
       <title>You don't need four agents to answer one revenue question</title>
       <link>https://goldlayer.dev/writing/one-analytics-agent-not-a-team.html</link>
       <guid isPermaLink="true">https://goldlayer.dev/writing/one-analytics-agent-not-a-team.html</guid>

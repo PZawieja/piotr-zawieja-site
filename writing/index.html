@@ -38,24 +38,25 @@
 
   <main class="container">
     <header class="page-intro writing-intro">
-      <p class="eyebrow">Blog · <span id="total-count">53</span> posts</p>
+      <p class="eyebrow">Blog · <span id="total-count">54</span> posts</p>
       <h1>Good data work is worth explaining.</h1>
       <p>Practical posts on analytics engineering, semantic layers, and AI agents built with trust in mind.</p>
     </header>
 
     <section aria-label="Latest blog post">
-      <a class="featured-post" href="one-analytics-agent-not-a-team.html" data-category="AI" data-tags="AI">
+      <a class="featured-post" href="first-week-dbt-audit-artifacts.html" data-category="dbt" data-tags="dbt,data-quality">
         <div class="featured-copy">
           <div>
             <div class="featured-topline">
               <span class="latest-label">Latest post</span>
-              <span>22 Dec 2026</span>
+              <span>29 Dec 2026</span>
             </div>
             <div class="category-tags">
-              <span class="category-tag">AI</span>
+              <span class="category-tag">dbt</span>
+              <span class="category-tag secondary">Data quality</span>
             </div>
-            <h2>You don't need four agents to answer one revenue question</h2>
-            <p class="featured-description">Router, SQL writer, reviewer, narrator: a team of agents loses context at every handoff. When one agent wins, and when parallel agents earn their tokens.</p>
+            <h2>First-week dbt audit, Part 1: The list is already in target/</h2>
+            <p class="featured-description">Before judging a new dbt project's SQL, query the files every build leaves in target/: hardcoded rules, a view paid for four times, the critical path.</p>
           </div>
           <div class="featured-meta">
             <span>7 min read</span>
@@ -63,8 +64,8 @@
           </div>
         </div>
         <figure class="featured-art">
-          <img src="/assets/posts/one-analytics-agent-not-a-team/handoff-trace.png" alt="Four-step agent trace: the user question mentions excluding intercompany sales; the router's handoff to the SQL writer says only 'Q3 net revenue, DACH region'; the SQL has no intercompany filter; the reviewer approves because the SQL is valid; the narrator reports €48.2M, which includes €6.1M of intercompany transfers.">
-          <figcaption class="featured-caption"></figcaption>
+          <img src="/assets/posts/first-week-dbt-audit-artifacts/cover.png" alt="Overhead photo of a mechanic's wooden workbench. A closed metal toolbox and a buckled canvas wrench roll sit untouched beside a handheld diagnostic scanner and its cable, while the mechanic's hands trace one gold-lit row on a long folded printout, pencil ready.">
+          <figcaption class="featured-caption">Read what the build already logged before you open the SQL.</figcaption>
         </figure>
       </a>
     </section>
@@ -75,6 +76,16 @@
         <span>Newest 6 after the latest</span>
       </div>
       <div class="recent-grid">
+        <a class="recent-card" href="one-analytics-agent-not-a-team.html" data-category="AI">
+          <figure class="recent-art">
+            <img src="/assets/posts/one-analytics-agent-not-a-team/handoff-trace.png" alt="Four-step agent trace: the user question mentions excluding intercompany sales; the router's handoff to the SQL writer says only 'Q3 net revenue, DACH region'; the SQL has no intercompany filter; the reviewer approves because the SQL is valid; the narrator reports €48.2M, which includes €6.1M of intercompany transfers." loading="lazy">
+          </figure>
+          <div class="recent-body">
+            <p class="recent-meta"><span class="recent-tag">AI</span><span>22 Dec</span></p>
+            <h3>You don't need four agents to answer one revenue question</h3>
+            <p class="recent-read">7 min read</p>
+          </div>
+        </a>
         <a class="recent-card" href="churn-ewp-04-scoring.html" data-category="dbt">
           <div class="recent-art recent-cover" aria-hidden="true">
             <span>dbt</span>
@@ -125,16 +136,6 @@
             <p class="recent-read">6 min read</p>
           </div>
         </a>
-        <a class="recent-card" href="claude-code-logs-in-duckdb.html" data-category="AI">
-          <figure class="recent-art">
-            <img src="/assets/posts/claude-code-logs-in-duckdb/context-reread.svg" alt="Stacked bars for five consecutive calls in one session. Each bar holds a growing cached prefix read again, a small new cache write and a thin output slice; by call five the reread prefix is most of the bar." loading="lazy">
-          </figure>
-          <div class="recent-body">
-            <p class="recent-meta"><span class="recent-tag">AI</span><span>10 Dec</span></p>
-            <h3>Your AI coding bill is a dataset. Query it.</h3>
-            <p class="recent-read">7 min read</p>
-          </div>
-        </a>
       </div>
     </section>
 
@@ -144,6 +145,15 @@
         <span>Read in order</span>
       </div>
       <div class="series-rail">
+        <article class="series-card" data-category="dbt">
+          <header class="series-head">
+            <h3>First-week dbt audit</h3>
+            <span>1 part · 7 min</span>
+          </header>
+          <ol class="series-parts">
+            <li><a href="first-week-dbt-audit-artifacts.html"><span class="series-num">1</span><span class="series-title">The list is already in target/</span><span class="series-time">7 min</span></a></li>
+          </ol>
+        </article>
         <article class="series-card" data-category="dbt">
           <header class="series-head">
             <h3>Building a Churn Early-Warning Platform</h3>
@@ -209,6 +219,15 @@
       <p class="archive-summary" id="archive-summary" aria-live="polite"></p>
       <div class="archive-list" id="archive-list">
         <h3 class="archive-month" data-month="December 2026">December 2026</h3>
+        <a class="archive-row" href="one-analytics-agent-not-a-team.html" data-category="AI" data-tags="AI" data-month="December 2026" data-in-recent>
+          <span class="archive-date">22 Dec</span>
+          <span class="archive-tag">AI</span>
+          <span class="archive-text">
+            <strong>You don't need four agents to answer one revenue question</strong>
+            <span>Router, SQL writer, reviewer, narrator: a team of agents loses context at every handoff. When one agent wins, and when parallel agents earn their tokens.</span>
+          </span>
+          <span class="archive-time">7 min</span>
+        </a>
         <a class="archive-row" href="churn-ewp-04-scoring.html" data-category="dbt" data-tags="dbt" data-month="December 2026" data-in-recent>
           <span class="archive-date">21 Dec</span>
           <span class="archive-tag">dbt</span>
@@ -254,7 +273,7 @@
           </span>
           <span class="archive-time">6 min</span>
         </a>
-        <a class="archive-row" href="claude-code-logs-in-duckdb.html" data-category="AI" data-tags="AI" data-month="December 2026" data-in-recent>
+        <a class="archive-row" href="claude-code-logs-in-duckdb.html" data-category="AI" data-tags="AI" data-month="December 2026">
           <span class="archive-date">10 Dec</span>
           <span class="archive-tag">AI</span>
           <span class="archive-text">
@@ -684,7 +703,7 @@
     </section>
 
     <footer class="site-footer">
-      <span>© 2026 Piotr Zawieja · 53 posts</span>
+      <span>© 2026 Piotr Zawieja · 54 posts</span>
       <div class="footer-links">
         <a href="/">Home</a>
         <a href="/projects/">Projects</a>
